@@ -151,7 +151,7 @@
           </button>
           <span id="brand-icon" class="w-1.5 h-5 bg-emerald-400 shrink-0 inline-block"></span>
           <h1 id="header-title" class="font-extrabold text-sm tracking-wide text-slate-100 truncate">ゴルフスコア管理</h1>
-          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v37</span>
+          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v38</span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btn-open-settings" type="button" class="p-2 text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 transition" title="クラブ設定" aria-label="設定">
@@ -2806,6 +2806,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
 
           const card = document.createElement('div');
           card.className = 'bg-[#0f161e] border border-slate-800 overflow-hidden';
+          card.dataset.companionName = name;
 
           const photoUrl = getCompanionPhoto(name);
           const headerRow = document.createElement('div');
@@ -3051,6 +3052,26 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         });
       }
 
+      function jumpToCompanion(name) {
+        const target = (name || '').trim();
+        if (!target) return;
+        homeTab = 'companions';
+        companionSearchQuery = '';
+        const inp = document.getElementById('companion-search-input');
+        if (inp) inp.value = '';
+        expandedCompanion = target;
+        renderHome();
+        requestAnimationFrame(() => {
+          const cards = document.querySelectorAll('#companions-list [data-companion-name]');
+          for (const el of cards) {
+            if (el.dataset.companionName === target) {
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              break;
+            }
+          }
+        });
+      }
+
       function renderDetail(roundId) {
         const round = rounds.find(r => r.id === roundId);
         if (!round) return renderHome();
@@ -3138,14 +3159,17 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         } else {
           comps.forEach((c, idx) => {
             const chip = document.createElement('span');
-            chip.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#151f2b] border border-slate-700 text-xs text-slate-200';
+            chip.className = 'inline-flex items-center bg-[#151f2b] border border-slate-700 text-xs text-slate-200';
             chip.innerHTML = `
-              ${companionPhotoImgHtml(c.name, 'w-5 h-5 object-cover border border-emerald-500/50 shrink-0')}
-              <span class="font-semibold">${escapeHtml(c.name)}</span>
-              ${c.totalScore !== null && c.totalScore !== undefined ? `<span class="text-emerald-400 font-extrabold font-mono">${c.totalScore}</span>` : ''}
-              <button type="button" class="ml-0.5 text-slate-400 hover:text-rose-400 font-bold leading-none" aria-label="削除">×</button>
+              <button type="button" class="comp-jump-btn inline-flex items-center gap-1.5 px-2.5 py-1 hover:bg-slate-800 hover:text-emerald-300 transition" title="${escapeHtml(c.name)}の同伴者ページを開く">
+                ${companionPhotoImgHtml(c.name, 'w-5 h-5 object-cover border border-emerald-500/50 shrink-0')}
+                <span class="font-semibold">${escapeHtml(c.name)}</span>
+                ${c.totalScore !== null && c.totalScore !== undefined ? `<span class="text-emerald-400 font-extrabold font-mono">${c.totalScore}</span>` : ''}
+              </button>
+              <button type="button" class="comp-remove-btn px-2 py-1 border-l border-slate-700/80 text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 font-bold leading-none transition" aria-label="削除">×</button>
             `;
-            chip.querySelector('button').addEventListener('click', () => {
+            chip.querySelector('.comp-jump-btn').addEventListener('click', () => jumpToCompanion(c.name));
+            chip.querySelector('.comp-remove-btn').addEventListener('click', () => {
               round.companions.splice(idx, 1);
               saveRounds();
               renderDetail(activeRoundId);
