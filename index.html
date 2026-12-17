@@ -151,7 +151,7 @@
           </button>
           <span id="brand-icon" class="w-1.5 h-5 bg-emerald-400 shrink-0 inline-block"></span>
           <h1 id="header-title" class="font-extrabold text-sm tracking-wide text-slate-100 truncate">ゴルフスコア管理</h1>
-          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v38</span>
+          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v39</span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btn-open-settings" type="button" class="p-2 text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 transition" title="クラブ設定" aria-label="設定">
@@ -314,12 +314,12 @@
 
         <!-- Analysis Cards Container -->
         <div id="analysis-content" class="space-y-3.5">
-          <!-- 1. Blow-up (+4+) What-If Simulation -->
-          <div id="analysis-blowup-card" class="bg-[#0f161e] border border-slate-800 border-t-2 border-t-emerald-500 p-3.5 space-y-3">
+          <!-- 1. Blow-up (+4+) Cause Drilldown -->
+          <div id="analysis-blowup-card" class="bg-[#0f161e] border border-slate-800 border-t-2 border-t-rose-500 p-3.5 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div>
-                <div class="text-[10px] font-mono tracking-wider text-emerald-400 font-bold">WHAT-IF SIMULATION</div>
-                <h2 class="text-xs font-extrabold text-slate-100 mt-0.5">大叩き（+4以上）もしもシミュレーション</h2>
+                <div class="text-[10px] font-mono tracking-wider text-rose-400 font-bold">BLOW-UP DRILLDOWN</div>
+                <h2 class="text-xs font-extrabold text-slate-100 mt-0.5">大叩き（+4以上）のロス構造と原因</h2>
               </div>
               <span id="analysis-blowup-count-badge" class="text-[10px] font-mono px-1.5 py-0.5 bg-rose-500/15 border border-rose-500/40 text-rose-300 shrink-0"></span>
             </div>
@@ -327,26 +327,31 @@
               <div class="bg-[#0b1117] py-2 px-1">
                 <div class="text-[9px] text-slate-400 tracking-wider">実平均</div>
                 <div id="an-sim-actual" class="text-lg font-black font-mono text-white leading-tight mt-0.5">-</div>
-                <div class="text-[9px] font-mono text-slate-500 mt-0.5">ACTUAL</div>
+                <div id="an-sim-normal-avg" class="text-[9px] font-mono text-slate-500 mt-0.5">-</div>
               </div>
               <div class="bg-[#0b1117] py-2 px-1">
-                <div class="text-[9px] text-amber-300 tracking-wider">+3上限なら</div>
-                <div id="an-sim-cap3" class="text-lg font-black font-mono text-amber-300 leading-tight mt-0.5">-</div>
-                <div id="an-sim-cap3-diff" class="text-[9px] font-mono text-amber-400/80 mt-0.5">-</div>
+                <div class="text-[9px] text-rose-300 tracking-wider">大叩きロス</div>
+                <div id="an-sim-loss" class="text-lg font-black font-mono text-rose-400 leading-tight mt-0.5">-</div>
+                <div id="an-sim-loss-share" class="text-[9px] font-mono text-rose-400/80 mt-0.5">-</div>
               </div>
               <div class="bg-[#0b1117] py-2 px-1">
-                <div class="text-[9px] text-emerald-300 tracking-wider">+2上限なら</div>
-                <div id="an-sim-cap2" class="text-lg font-black font-mono text-emerald-400 leading-tight mt-0.5">-</div>
-                <div id="an-sim-cap2-diff" class="text-[9px] font-mono text-emerald-400/80 mt-0.5">-</div>
+                <div class="text-[9px] text-emerald-300 tracking-wider">普段通りなら</div>
+                <div id="an-sim-baseline" class="text-lg font-black font-mono text-emerald-400 leading-tight mt-0.5">-</div>
+                <div class="text-[9px] font-mono text-emerald-400/80 mt-0.5">通常H水準換算</div>
               </div>
             </div>
-            <div>
-              <div class="flex items-center justify-end gap-3 text-[9px] font-mono text-slate-400 mb-1">
-                <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-slate-200 inline-block"></span>実スコア</span>
-                <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-amber-400 inline-block"></span>+3上限</span>
-                <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-emerald-400 inline-block"></span>+2上限</span>
+            <div id="an-blowup-summary-bar" class="text-[11px] bg-[#0b1117] border border-slate-800 px-3 py-2 text-slate-300 leading-snug"></div>
+            <div id="an-blowup-causes" class="space-y-1.5"></div>
+            <div id="an-blowup-list-wrap" class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-bold text-slate-400">実際の大叩きホール（タップで詳細へ）</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-blowup-sort="worst" class="an-blowup-sort-btn px-2 py-0.5 text-[10px] font-bold border transition">ワースト順</button>
+                  <button type="button" data-blowup-sort="recent" class="an-blowup-sort-btn px-2 py-0.5 text-[10px] font-bold border transition">新しい順</button>
+                </div>
               </div>
-              <div id="analysis-blowup-chart" class="w-full bg-[#0b1117] border border-slate-800/80 p-1.5"></div>
+              <div id="an-blowup-list" class="divide-y divide-slate-800 border border-slate-800 bg-[#0b1117]"></div>
+              <button id="btn-an-blowup-toggle-all" type="button" class="hidden w-full py-1.5 text-[11px] font-bold text-slate-300 bg-[#151f2b] hover:bg-slate-800 border border-slate-700 transition"></button>
             </div>
           </div>
 
@@ -1924,6 +1929,8 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
       let bestRoundId = null;
       let analysisPeriod = '12';
       let analysisClubParFilter = 'par45';
+      let analysisBlowupSort = 'worst';
+      let analysisBlowupShowAll = false;
 
       function normalizeCourseKey(raw) {
         let s = String(raw || '').normalize('NFKC').trim().toLowerCase();
@@ -2034,47 +2041,206 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         // Chronological order (oldest -> newest) for charts
         const chrono = [...targetRounds].reverse();
 
-        // 1. Blow-up (+4+) Simulation
-        let sumActual = 0, sumCap3 = 0, sumCap2 = 0, totalBlowups = 0;
-        const actSeries = [], cap3Series = [], cap2Series = [], dateLabels = [];
-        chrono.forEach(r => {
-          let rAct = 0, rCap3 = 0, rCap2 = 0;
-          (r.holes || []).forEach(h => {
+        // 1. Blow-up (+4+) Cause Drilldown
+        document.querySelectorAll('.an-blowup-sort-btn').forEach(btn => {
+          const active = btn.dataset.blowupSort === analysisBlowupSort;
+          btn.className = `an-blowup-sort-btn px-2 py-0.5 text-[10px] font-bold border transition ${active ? 'bg-rose-500/20 border-rose-400 text-rose-300' : 'bg-[#0b1117] border-slate-800 text-slate-400 hover:text-slate-200'}`;
+        });
+
+        let sumActual = 0, totalValidHoles = 0, totalOverSum = 0;
+        let normalHoleCnt = 0, normalOverSum = 0, blowupOverSum = 0;
+        const blowupHoles = [];
+
+        targetRounds.forEach(r => {
+          let rAct = 0;
+          const holes = r.holes || [];
+          holes.forEach((h, idx) => {
             const p = Number(h.par) || 4;
             const sc = Number(h.strokes ?? h.score) || 0;
             if (sc <= 0) return;
             rAct += sc;
+            totalValidHoles++;
             const over = sc - p;
-            if (over >= 4) totalBlowups++;
-            rCap3 += Math.min(sc, p + 3);
-            rCap2 += Math.min(sc, p + 2);
+            totalOverSum += over;
+            if (over >= 4) {
+              blowupOverSum += over;
+              blowupHoles.push({
+                roundId: r.id,
+                playDate: r.playDate || '',
+                courseName: cleanCourseDisplayName(r.courseName || '名称未設定'),
+                holeIdx: idx,
+                holeOrder: Number(h.holeOrder) || (idx + 1),
+                holeNumber: Number(h.holeNumber) || (idx + 1),
+                halfName: h.halfName || '',
+                par: p,
+                strokes: sc,
+                over,
+                putts: typeof h.putts === 'number' && Number.isFinite(h.putts) ? h.putts : null,
+                teeClub: (h.teeClub || '').trim(),
+                approachClub: (h.approachClub || '').trim(),
+                fairway: h.fairway || null,
+                ob: typeof h.ob === 'number' && Number.isFinite(h.ob) ? h.ob : null,
+                penalty: typeof h.penalty === 'number' && Number.isFinite(h.penalty) ? h.penalty : null,
+                bunker: typeof h.bunker === 'number' && Number.isFinite(h.bunker) ? h.bunker : null,
+                memo: (h.memo || '').trim()
+              });
+            } else {
+              normalHoleCnt++;
+              normalOverSum += over;
+            }
           });
           sumActual += rAct;
-          sumCap3 += rCap3;
-          sumCap2 += rCap2;
-          actSeries.push(rAct);
-          cap3Series.push(rCap3);
-          cap2Series.push(rCap2);
-          const dk = normalizeDateKey(r.playDate);
-          dateLabels.push(dk ? dk.slice(5) : '?');
         });
-        const rCnt = chrono.length;
+
+        const rCnt = targetRounds.length;
         const avgAct = sumActual / rCnt;
-        const avgCap3 = sumCap3 / rCnt;
-        const avgCap2 = sumCap2 / rCnt;
+        const normalAvgOver = normalHoleCnt > 0 ? (normalOverSum / normalHoleCnt) : 0;
+        const blowupExcessSum = blowupHoles.reduce((s, h) => s + Math.max(0, h.over - normalAvgOver), 0);
+        const lossPerRound = blowupExcessSum / rCnt;
+        const baselineAvg = avgAct - lossPerRound;
+        const holeSharePct = totalValidHoles > 0 ? (blowupHoles.length / totalValidHoles) * 100 : 0;
+        const lossSharePct = totalOverSum > 0 ? Math.min(100, (blowupOverSum / totalOverSum) * 100) : 0;
+
         document.getElementById('an-sim-actual').textContent = avgAct.toFixed(1);
-        document.getElementById('an-sim-cap3').textContent = avgCap3.toFixed(1);
-        document.getElementById('an-sim-cap3-diff').textContent = `${(avgCap3 - avgAct).toFixed(1)}打`;
-        document.getElementById('an-sim-cap2').textContent = avgCap2.toFixed(1);
-        document.getElementById('an-sim-cap2-diff').textContent = `${(avgCap2 - avgAct).toFixed(1)}打`;
-        document.getElementById('analysis-blowup-count-badge').textContent = `+4以上 ${(totalBlowups / rCnt).toFixed(1)}回/R`;
-        document.getElementById('analysis-blowup-chart').innerHTML = chrono.length >= 2
-          ? buildLineChartSvg([
-              { color: '#e2e8f0', values: actSeries, width: 1.8 },
-              { color: '#fbbf24', values: cap3Series, width: 1.5, dashed: true },
-              { color: '#34d399', values: cap2Series, width: 1.8 }
-            ], { refLine: 100, refLabel: '100切り', labels: dateLabels, height: 132 })
-          : '<div class="py-6 text-center text-[11px] text-slate-500">2ラウンド以上で推移グラフを表示します</div>';
+        document.getElementById('an-sim-normal-avg').textContent = `通常H ${normalAvgOver >= 0 ? '+' : ''}${normalAvgOver.toFixed(2)}/H`;
+        document.getElementById('an-sim-loss').textContent = blowupHoles.length > 0 ? `-${lossPerRound.toFixed(1)}打` : '0.0打';
+        document.getElementById('an-sim-loss-share').textContent = blowupHoles.length > 0 ? `超過の${lossSharePct.toFixed(0)}%を占有` : '大叩きなし';
+        document.getElementById('an-sim-baseline').textContent = baselineAvg.toFixed(1);
+        document.getElementById('analysis-blowup-count-badge').textContent = `+4以上 ${blowupHoles.length}H (${(blowupHoles.length / rCnt).toFixed(1)}回/R)`;
+
+        const summaryBar = document.getElementById('an-blowup-summary-bar');
+        const causesEl = document.getElementById('an-blowup-causes');
+        const listWrapEl = document.getElementById('an-blowup-list-wrap');
+        const listEl = document.getElementById('an-blowup-list');
+        const toggleAllBtn = document.getElementById('btn-an-blowup-toggle-all');
+
+        if (blowupHoles.length === 0) {
+          summaryBar.innerHTML = '<span class="text-emerald-300 font-bold">対象期間に +4以上の大叩きホールはありません！</span> 安定したマネジメントができています。';
+          causesEl.innerHTML = '';
+          listWrapEl.classList.add('hidden');
+        } else {
+          listWrapEl.classList.remove('hidden');
+          summaryBar.innerHTML = `全ホールの <span class="font-mono font-bold text-white">${holeSharePct.toFixed(0)}%（${blowupHoles.length}/${totalValidHoles}H）</span> だけで、トータル超過打数の <span class="font-mono font-bold text-rose-300">${lossSharePct.toFixed(0)}%</span> を失っています。ここを普段通り（${normalAvgOver >= 0 ? '+' : ''}${normalAvgOver.toFixed(1)}/H）に収めれば <span class="font-mono font-bold text-emerald-300">${baselineAvg.toFixed(1)}</span> ペースです。`;
+
+          // Cause tags aggregation
+          const tags = [];
+          const obKnown = blowupHoles.filter(h => h.ob !== null);
+          const obHits = obKnown.filter(h => h.ob > 0).length;
+          if (obKnown.length > 0 && obHits > 0) {
+            tags.push({ label: `OB絡み ${Math.round((obHits / obKnown.length) * 100)}% (${obHits}/${obKnown.length}H)`, cls: 'bg-rose-500/15 border-rose-500/45 text-rose-300' });
+          }
+          const penKnown = blowupHoles.filter(h => h.penalty !== null);
+          const penHits = penKnown.filter(h => h.penalty > 0).length;
+          if (penKnown.length > 0 && penHits > 0) {
+            tags.push({ label: `ペナ絡み ${Math.round((penHits / penKnown.length) * 100)}% (${penHits}/${penKnown.length}H)`, cls: 'bg-orange-500/15 border-orange-500/45 text-orange-300' });
+          }
+          const bnkKnown = blowupHoles.filter(h => h.bunker !== null);
+          const bnkHits = bnkKnown.filter(h => h.bunker > 0).length;
+          if (bnkKnown.length > 0 && bnkHits > 0) {
+            tags.push({ label: `バンカー ${Math.round((bnkHits / bnkKnown.length) * 100)}% (${bnkHits}/${bnkKnown.length}H)`, cls: 'bg-amber-500/15 border-amber-500/45 text-amber-300' });
+          }
+          const pKnown = blowupHoles.filter(h => h.putts !== null);
+          const p3Hits = pKnown.filter(h => h.putts >= 3).length;
+          if (pKnown.length > 0 && p3Hits > 0) {
+            tags.push({ label: `3パット+ ${Math.round((p3Hits / pKnown.length) * 100)}% (${p3Hits}/${pKnown.length}H)`, cls: 'bg-violet-500/15 border-violet-500/45 text-violet-300' });
+          }
+          const fwKnown = blowupHoles.filter(h => h.fairway === 'hit' || h.fairway === 'left' || h.fairway === 'right');
+          if (fwKnown.length > 0) {
+            const leftCnt = fwKnown.filter(h => h.fairway === 'left').length;
+            const rightCnt = fwKnown.filter(h => h.fairway === 'right').length;
+            if (leftCnt > 0 || rightCnt > 0) {
+              const dirTxt = leftCnt >= rightCnt
+                ? `左ミス ${Math.round((leftCnt / fwKnown.length) * 100)}%`
+                : `右ミス ${Math.round((rightCnt / fwKnown.length) * 100)}%`;
+              tags.push({ label: dirTxt, cls: 'bg-sky-500/15 border-sky-500/45 text-sky-300' });
+            }
+          }
+
+          // Top Par / Time-block / Club
+          const countTop = (arr) => {
+            const m = new Map();
+            arr.forEach(v => m.set(v, (m.get(v) || 0) + 1));
+            const sorted = [...m.entries()].sort((a, b) => b[1] - a[1]);
+            return sorted[0] || null;
+          };
+          const topPar = countTop(blowupHoles.map(h => `Par${h.par}`));
+          if (topPar) {
+            tags.push({ label: `${topPar[0]}最多 (${Math.round((topPar[1] / blowupHoles.length) * 100)}%)`, cls: 'bg-[#151f2b] border-slate-700 text-slate-200' });
+          }
+          const blockLabel = (ord) => {
+            const bi = Math.min(5, Math.max(0, Math.floor((ord - 1) / 3)));
+            return `${bi * 3 + 1}-${bi * 3 + 3}H`;
+          };
+          const topBlk = countTop(blowupHoles.map(h => blockLabel(h.holeOrder)));
+          if (topBlk && topBlk[1] >= 2) {
+            tags.push({ label: `${topBlk[0]}集中 (${topBlk[1]}回)`, cls: 'bg-[#151f2b] border-slate-700 text-slate-200' });
+          }
+          const clubs = blowupHoles.map(h => h.teeClub).filter(Boolean);
+          const topClub = countTop(clubs);
+          if (topClub) {
+            tags.push({ label: `1打目 ${topClub[0]}最多 (${topClub[1]}/${clubs.length}H)`, cls: 'bg-cyan-500/15 border-cyan-500/45 text-cyan-300' });
+          }
+
+          causesEl.innerHTML = tags.length > 0
+            ? `<div class="text-[10px] font-bold text-slate-400">大叩きの共通点（自動集計）</div><div class="flex flex-wrap gap-1.5">${tags.map(t => `<span class="px-2 py-0.5 text-[10px] font-mono font-bold border ${t.cls}">${escapeHtml(t.label)}</span>`).join('')}</div>`
+            : '';
+
+          // Drilldown list
+          const sortedBlowups = [...blowupHoles].sort((a, b) => {
+            if (analysisBlowupSort === 'recent') {
+              return comparePlayDateDesc(a.playDate, b.playDate) || (b.over - a.over);
+            }
+            return (b.over - a.over) || comparePlayDateDesc(a.playDate, b.playDate);
+          });
+          const limit = analysisBlowupShowAll ? sortedBlowups.length : 5;
+          const visible = sortedBlowups.slice(0, limit);
+
+          listEl.innerHTML = '';
+          visible.forEach(item => {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'w-full px-3 py-2.5 text-left hover:bg-slate-800/50 transition space-y-1';
+            const dk = normalizeDateKey(item.playDate) || item.playDate;
+            const holeTag = item.halfName ? `${item.halfName} ${item.holeNumber}H` : `${item.holeNumber}H`;
+            const micro = [];
+            if (item.teeClub) micro.push(`<span class="text-cyan-300 font-bold">${escapeHtml(item.approachClub ? `${item.teeClub}→${item.approachClub}` : item.teeClub)}</span>`);
+            if (item.putts !== null) micro.push(`<span class="${item.putts >= 3 ? 'text-violet-300 font-bold' : 'text-slate-400'}">${item.putts}P</span>`);
+            if (item.fairway === 'left') micro.push('<span class="text-amber-400">←FW</span>');
+            else if (item.fairway === 'right') micro.push('<span class="text-amber-400">FW→</span>');
+            else if (item.fairway === 'hit') micro.push('<span class="text-emerald-400">FW○</span>');
+            if (item.ob > 0) micro.push(`<span class="text-rose-400 font-bold">OB${item.ob}</span>`);
+            if (item.penalty > 0) micro.push(`<span class="text-orange-400 font-bold">ペナ${item.penalty}</span>`);
+            if (item.bunker > 0) micro.push(`<span class="text-amber-300">砂${item.bunker}</span>`);
+
+            row.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-100 truncate">${escapeHtml(item.courseName)}</div>
+                  <div class="text-[10px] font-mono text-slate-400 mt-0.5">${escapeHtml(dk)} • ${escapeHtml(holeTag)} (Par${item.par})</div>
+                </div>
+                <div class="shrink-0 text-right font-mono">
+                  <span class="px-1.5 py-0.5 text-xs font-extrabold bg-rose-500/15 border border-rose-500/45 text-rose-300">${item.strokes}打 (+${item.over})</span>
+                </div>
+              </div>
+              ${micro.length > 0 ? `<div class="flex items-center gap-1.5 flex-wrap text-[10px] font-mono">${micro.join('')}</div>` : ''}
+              ${item.memo
+                ? `<div class="text-[11px] text-amber-200/95 leading-snug pl-2 border-l-2 border-amber-500/60">${escapeHtml(item.memo)}</div>`
+                : `<div class="text-[10px] text-slate-500">メモ未記入 — タップして詳細・メモを確認</div>`
+              }
+            `;
+            row.addEventListener('click', () => renderDetail(item.roundId));
+            listEl.appendChild(row);
+          });
+
+          if (sortedBlowups.length > 5) {
+            toggleAllBtn.classList.remove('hidden');
+            toggleAllBtn.textContent = analysisBlowupShowAll
+              ? '上位5件のみ表示に戻す'
+              : `残り${sortedBlowups.length - 5}件の大叩きもすべて見る（全${sortedBlowups.length}件）`;
+          } else {
+            toggleAllBtn.classList.add('hidden');
+          }
+        }
 
         // 2. Fairway Keep & Miss Direction + HUAWEI Stats
         const fwStats = { left: { cnt: 0, over: 0 }, hit: { cnt: 0, over: 0 }, right: { cnt: 0, over: 0 } };
@@ -4659,6 +4825,16 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           analysisClubParFilter = btn.dataset.clubPar || 'par45';
           renderAnalysisView();
         });
+      });
+      document.querySelectorAll('.an-blowup-sort-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          analysisBlowupSort = btn.dataset.blowupSort || 'worst';
+          renderAnalysisView();
+        });
+      });
+      document.getElementById('btn-an-blowup-toggle-all').addEventListener('click', () => {
+        analysisBlowupShowAll = !analysisBlowupShowAll;
+        renderAnalysisView();
       });
       document.getElementById('tab-companions').addEventListener('click', () => {
         homeTab = 'companions';
