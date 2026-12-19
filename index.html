@@ -153,7 +153,7 @@
           </button>
           <span id="brand-icon" class="w-1.5 h-5 bg-emerald-400 shrink-0 inline-block"></span>
           <h1 id="header-title" class="font-extrabold text-sm tracking-wide text-slate-100 truncate">ゴルフスコア管理</h1>
-          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v40</span>
+          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v41</span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btn-open-settings" type="button" class="p-2 text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 transition" title="クラブ設定" aria-label="設定">
@@ -952,6 +952,16 @@
           </div>
         </div>
         <div class="p-4 space-y-3.5 overflow-y-auto flex-1">
+          <div id="draft-marshal-status-bar" class="bg-[#0b1117] border border-amber-500/45 px-2.5 py-2 flex items-center justify-between gap-2">
+            <button id="btn-draft-marshal-import" type="button" class="flex-1 min-w-0 flex items-center gap-2 text-left hover:opacity-90 transition">
+              <span id="draft-marshal-dot" class="w-2 h-2 bg-amber-400 shrink-0"></span>
+              <div class="min-w-0">
+                <div id="draft-marshal-title" class="text-[11px] font-bold text-amber-300 truncate">Marshal-i コース情報 未取得</div>
+                <div id="draft-marshal-sub" class="text-[10px] text-slate-400 truncate">QR読込後にタップでコース名・Parをセット</div>
+              </div>
+            </button>
+            <button id="btn-draft-marshal-dismiss" type="button" class="shrink-0 px-2 py-1 text-[10px] font-bold text-slate-300 hover:text-white bg-[#151f2b] border border-slate-700 transition" title="Marshal-i非対応コースのため非表示">非対応</button>
+          </div>
           <div class="bg-[#0b1117] border border-emerald-500/35 p-2.5 space-y-1.5">
             <button id="btn-draft-gps-autofill" type="button" class="w-full py-2 px-3 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition">
               <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
@@ -1598,6 +1608,8 @@
           windMs: null,
           roundMemo: '',
           holes: {},
+          marshalMeta: null,
+          marshalDismissed: false,
           updatedAt: null
         };
       }
@@ -1617,6 +1629,8 @@
                 windMs: typeof obj.windMs === 'number' && Number.isFinite(obj.windMs) ? obj.windMs : null,
                 roundMemo: typeof obj.roundMemo === 'string' ? obj.roundMemo : '',
                 holes: obj.holes && typeof obj.holes === 'object' ? obj.holes : {},
+                marshalMeta: obj.marshalMeta && typeof obj.marshalMeta === 'object' && Array.isArray(obj.marshalMeta.holes) ? obj.marshalMeta : null,
+                marshalDismissed: Boolean(obj.marshalDismissed),
                 updatedAt: obj.updatedAt || null
               };
             }
@@ -4271,11 +4285,50 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         const st = getDraftStats();
         document.getElementById('draft-filled-count').textContent = `${st.filledHoles}/18H 記録済`;
 
+        const marshalBar = document.getElementById('draft-marshal-status-bar');
+        const marshalDot = document.getElementById('draft-marshal-dot');
+        const marshalTitle = document.getElementById('draft-marshal-title');
+        const marshalSub = document.getElementById('draft-marshal-sub');
+        const marshalDismissBtn = document.getElementById('btn-draft-marshal-dismiss');
+        const metaHoles = draftMemo.marshalMeta && Array.isArray(draftMemo.marshalMeta.holes) ? draftMemo.marshalMeta.holes : null;
+        if (marshalBar) {
+          if (metaHoles && metaHoles.length > 0) {
+            marshalBar.classList.remove('hidden');
+            marshalBar.className = 'bg-[#0b1117] border border-emerald-500/45 px-2.5 py-2 flex items-center justify-between gap-2';
+            if (marshalDot) marshalDot.className = 'w-2 h-2 bg-emerald-400 shrink-0';
+            const totalPar = metaHoles.reduce((s, x) => s + (Number(x.par) || 0), 0);
+            const halves = [...new Set(metaHoles.map(x => x.halfName).filter(Boolean))];
+            if (marshalTitle) {
+              marshalTitle.className = 'text-[11px] font-bold text-emerald-300 truncate';
+              marshalTitle.textContent = 'Marshal-i コース情報 取得済';
+            }
+            if (marshalSub) {
+              marshalSub.textContent = `${halves.length ? halves.join('・') + ' / ' : ''}${metaHoles.length}H Par${totalPar}（タップで再読込）`;
+            }
+            if (marshalDismissBtn) marshalDismissBtn.classList.add('hidden');
+          } else if (draftMemo.marshalDismissed) {
+            marshalBar.classList.add('hidden');
+          } else {
+            marshalBar.classList.remove('hidden');
+            marshalBar.className = 'bg-[#0b1117] border border-amber-500/45 px-2.5 py-2 flex items-center justify-between gap-2';
+            if (marshalDot) marshalDot.className = 'w-2 h-2 bg-amber-400 shrink-0';
+            if (marshalTitle) {
+              marshalTitle.className = 'text-[11px] font-bold text-amber-300 truncate';
+              marshalTitle.textContent = 'Marshal-i コース情報 未取得';
+            }
+            if (marshalSub) {
+              marshalSub.textContent = 'QR読込後にタップでコース名・Parをセット（QR忘れ防止）';
+            }
+            if (marshalDismissBtn) marshalDismissBtn.classList.remove('hidden');
+          }
+        }
+
         const grid = document.getElementById('draft-hole-grid');
         grid.innerHTML = '';
         for (let h = 1; h <= 18; h++) {
           const isSel = h === activeDraftHole;
           const filled = isDraftHoleFilled(h);
+          const mHole = metaHoles ? (metaHoles.find(x => x.holeOrder === h) || metaHoles[h - 1] || null) : null;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = `py-1.5 text-xs font-mono font-bold border transition relative ${
@@ -4285,7 +4338,12 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
                 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/50 hover:bg-emerald-500/25'
                 : 'bg-[#151f2b] text-slate-300 border-slate-700 hover:bg-slate-800'
           }`;
-          btn.textContent = `${h}H`;
+          if (mHole) {
+            const dispNum = mHole.holeNumber || h;
+            btn.innerHTML = `<div class="leading-none">${dispNum}H</div><div class="text-[10px] leading-none font-normal opacity-80 mt-0.5">P${mHole.par}</div>`;
+          } else {
+            btn.textContent = `${h}H`;
+          }
           btn.addEventListener('click', () => {
             activeDraftHole = h;
             renderDraftMemoModal();
@@ -4294,7 +4352,10 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         }
 
         const holeData = getDraftHole(activeDraftHole);
-        document.getElementById('draft-active-hole-label').textContent = `${activeDraftHole}H の記録`;
+        const activeMetaHole = metaHoles ? (metaHoles.find(x => x.holeOrder === activeDraftHole) || metaHoles[activeDraftHole - 1] || null) : null;
+        document.getElementById('draft-active-hole-label').textContent = activeMetaHole
+          ? `${activeMetaHole.halfName ? activeMetaHole.halfName + ' ' : ''}${activeMetaHole.holeNumber || activeDraftHole}H（Par ${activeMetaHole.par}）の記録`
+          : `${activeDraftHole}H の記録`;
         renderDraftCourseHistory();
         document.getElementById('draft-tee-selected').textContent = holeData.teeClub || '-';
         document.getElementById('draft-approach-selected').textContent = formatApproachSummary(holeData.approachClub || '', holeData.approachDist || '');
@@ -4350,9 +4411,12 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           return;
         }
 
+        const metaHoles = draftMemo.marshalMeta && Array.isArray(draftMemo.marshalMeta.holes) ? draftMemo.marshalMeta.holes : null;
+        const activeMetaHole = metaHoles ? (metaHoles.find(x => x.holeOrder === activeDraftHole) || metaHoles[activeDraftHole - 1] || null) : null;
+        const targetHoleNum = activeMetaHole && activeMetaHole.holeNumber ? activeMetaHole.holeNumber : activeDraftHole;
         const records = [];
         matchedRounds.forEach(r => {
-          const hs = (r.holes || []).filter(h => (Number(h.holeNumber) || Number(h.holeOrder)) === activeDraftHole);
+          const hs = (r.holes || []).filter(h => (Number(h.holeNumber) || Number(h.holeOrder)) === targetHoleNum);
           hs.forEach(h => {
             records.push({
               playDate: r.playDate || '',
@@ -4987,6 +5051,140 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
 
       let selectedMeName = null;
       let selectedCompanionSet = new Set();
+
+      function parseMarshalCourseInfo(raw) {
+        const trimmed = String(raw || '').trim();
+        if (!trimmed) throw new Error('クリップボードが空です。先にショートカットで Marshal-i の QR を読み込んでください。');
+
+        // 1) Try full parser first (works when scores are already entered)
+        try {
+          const full = parseMarshalText(trimmed);
+          const firstPlayer = full && full.playerScores ? Object.keys(full.playerScores)[0] : null;
+          if (firstPlayer && Array.isArray(full.playerScores[firstPlayer]) && full.playerScores[firstPlayer].length > 0) {
+            return {
+              courseName: full.courseName || '',
+              playDate: full.playDate || '',
+              holes: full.playerScores[firstPlayer].map((h, idx) => ({
+                holeOrder: h.holeOrder || (idx + 1),
+                halfName: h.halfName || ((h.holeNumber || (idx + 1)) <= 9 ? 'OUT' : 'IN'),
+                holeNumber: h.holeNumber || (idx + 1),
+                par: Number(h.par) || 4
+              }))
+            };
+          }
+        } catch (_) {}
+
+        // 2) Pre-tee-off fallback: parse HTML tables for courseName, playDate, and HOLE/PAR without requiring strokes
+        if (/<html|<table|<tr|<td/i.test(trimmed)) {
+          const doc = new DOMParser().parseFromString(trimmed, 'text/html');
+          const bodyText = (doc.body ? doc.body.textContent : '') || '';
+          const dateMatch = bodyText.match(/プレー日[：:\s]*(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/)
+            || bodyText.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+          const playDate = dateMatch
+            ? `${dateMatch[1]}-${dateMatch[2].padStart(2, '0')}-${dateMatch[3].padStart(2, '0')}`
+            : '';
+
+          let courseName = '';
+          const titleText = (doc.title || '').replace(/Marshal-i/gi, '').replace(/[-|｜]/g, '').trim();
+          if (titleText.length >= 2) {
+            courseName = titleText;
+          } else {
+            for (const sel of ['h1', 'h2', '.course-name', '.club-name', '.golf-club']) {
+              const el = doc.querySelector(sel);
+              const t = (el ? el.textContent : '').trim();
+              if (t.length >= 2 && !t.includes('Marshal-i')) {
+                courseName = t;
+                break;
+              }
+            }
+          }
+          if (!courseName) {
+            const afterDate = bodyText.match(/プレー日[：:]\s*\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}\s+([^\s]+)/);
+            if (afterDate && afterDate[1] && !afterDate[1].includes('ニックネーム')) {
+              courseName = afterDate[1];
+            }
+          }
+
+          const tables = Array.from(doc.querySelectorAll('table'));
+          const holes = [];
+          let currentHalf = 'OUT';
+
+          // 2a) Vertical table (HOLE / PAR columns with 1H..18H rows)
+          const vertTable = tables.find(t => {
+            const txt = t.textContent || '';
+            return txt.includes('HOLE') && txt.includes('PAR') && /\d{1,2}H/.test(txt);
+          });
+          if (vertTable) {
+            const rows = Array.from(vertTable.querySelectorAll('tr'));
+            let holeOrder = 0;
+            for (const tr of rows) {
+              const cells = Array.from(tr.querySelectorAll('th, td')).map(td => (td.textContent || '').trim().replace(/\s+/g, ' '));
+              if (!cells.length) continue;
+              const joined = cells.join(' ');
+              if (!joined.includes('小計') && !joined.includes('合計')) {
+                const half = extractHalfLabel(joined);
+                if (half && (joined.includes('前半') || joined.includes('後半') || cells.length <= 4)) {
+                  currentHalf = half;
+                }
+              }
+              const hm = cells[0].match(/^(\d{1,2})H$/);
+              if (!hm) continue;
+              const holeNumber = parseInt(hm[1], 10);
+              const par = parseInt(cells[1], 10);
+              if (Number.isNaN(par) || par < 3 || par > 6) continue;
+              holeOrder++;
+              holes.push({ holeOrder, halfName: currentHalf, holeNumber, par });
+            }
+          }
+
+          // 2b) Horizontal table (HOLE row + PAR row)
+          if (holes.length < 9) {
+            holes.length = 0;
+            let holeOrder = 0;
+            for (const t of tables) {
+              const rows = Array.from(t.querySelectorAll('tr'));
+              let pendingNums = null;
+              let pendingHalf = '';
+              for (const tr of rows) {
+                const cells = Array.from(tr.querySelectorAll('th, td')).map(td => (td.textContent || '').trim().replace(/\s+/g, ' '));
+                if (cells.length < 5) {
+                  const h = extractHalfLabel(cells.join(' '));
+                  if (h) pendingHalf = h;
+                  continue;
+                }
+                const first = cells[0].toUpperCase();
+                if (first.includes('HOLE') || first === 'H') {
+                  const nums = cells.slice(1).map(c => {
+                    const m = c.match(/^(\d{1,2})H?$/i);
+                    return m ? parseInt(m[1], 10) : null;
+                  }).filter(n => n !== null && n >= 1 && n <= 18);
+                  if (nums.length >= 9) pendingNums = nums.slice(0, 9);
+                } else if ((first.includes('PAR') || first === 'P') && pendingNums) {
+                  const pars = cells.slice(1).map(c => {
+                    const m = c.match(/^([3-6])$/);
+                    return m ? parseInt(m[1], 10) : null;
+                  }).filter(n => n !== null);
+                  if (pars.length >= 9) {
+                    const halfName = pendingHalf || (pendingNums[0] >= 10 ? 'IN' : (holeOrder === 0 ? 'OUT' : 'IN'));
+                    for (let i = 0; i < 9; i++) {
+                      holeOrder++;
+                      holes.push({ holeOrder, halfName, holeNumber: pendingNums[i], par: pars[i] });
+                    }
+                    pendingNums = null;
+                    pendingHalf = '';
+                  }
+                }
+              }
+            }
+          }
+
+          if (holes.length >= 9) {
+            return { courseName, playDate, holes };
+          }
+        }
+
+        throw new Error('Marshal-i のコース情報が見つかりませんでした。QRを読み込んだ直後にタップしてください。');
+      }
 
       function renderMarshalPlayerPicker() {
         if (!lastParsed) return;
@@ -5633,6 +5831,42 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
       // In-Round Draft Memo events
       document.getElementById('btn-open-draft-memo').addEventListener('click', openDraftMemoModal);
       document.getElementById('btn-draft-gps-autofill').addEventListener('click', fetchDraftGpsAutoFill);
+      document.getElementById('btn-draft-marshal-import').addEventListener('click', async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (!text || !text.trim()) {
+            showToast('クリップボードが空です。先にショートカットでQRを読み込んでください');
+            return;
+          }
+          const info = parseMarshalCourseInfo(text);
+          draftMemo.marshalMeta = {
+            fetchedAt: Date.now(),
+            courseName: info.courseName || '',
+            playDate: info.playDate || '',
+            holes: info.holes
+          };
+          draftMemo.marshalDismissed = false;
+          if (info.courseName && info.courseName !== 'ゴルフ場（名称未設定）') {
+            draftMemo.courseName = info.courseName;
+          }
+          if (info.playDate && isValidPlayDate(info.playDate)) {
+            draftMemo.playDate = normalizeDateKey(info.playDate);
+          }
+          saveDraftMemo();
+          renderDraftMemoModal();
+          updateDraftMemoBar();
+          showToast(`Marshal-i コース情報をセットしました（${info.holes.length}H）`);
+        } catch (err) {
+          const msg = err && err.message ? err.message : 'クリップボードの読み取りに失敗しました';
+          showToast(msg);
+        }
+      });
+      document.getElementById('btn-draft-marshal-dismiss').addEventListener('click', () => {
+        draftMemo.marshalDismissed = true;
+        saveDraftMemo();
+        renderDraftMemoModal();
+        showToast('このラウンドでは Marshal-i 案内を非表示にしました');
+      });
       document.getElementById('btn-close-draft-memo').addEventListener('click', () => {
         document.getElementById('modal-draft-memo').classList.add('hidden');
         updateDraftMemoBar();
