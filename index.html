@@ -1106,6 +1106,32 @@
       </div>
     </div>
 
+    <!-- Backup Restore Mode Modal -->
+    <div id="modal-restore-backup" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-[#0f161e] border border-slate-700 w-full max-w-sm overflow-hidden shadow-2xl">
+        <div class="px-4 py-3 border-b border-slate-800 bg-[#0b1117] flex items-center justify-between">
+          <h3 class="font-bold text-slate-100 text-sm">バックアップの復元方法</h3>
+          <button id="btn-close-restore-backup" type="button" class="p-1 text-slate-400 hover:text-white hover:bg-slate-800" aria-label="閉じる">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="p-4 space-y-3">
+          <p id="restore-backup-summary" class="text-xs text-slate-200 leading-relaxed"></p>
+          <div class="bg-[#0b1117] border border-slate-800 p-2.5 text-[11px] text-slate-400 space-y-1 leading-relaxed">
+            <div><span class="text-emerald-300 font-bold">追加マージ：</span>既存データを残し、未登録のラウンドだけを追加します。</div>
+            <div><span class="text-rose-300 font-bold">全置換で復元：</span>現在のデータをバックアップの内容で完全に置き換えます。</div>
+          </div>
+        </div>
+        <div class="p-3 border-t border-slate-800 bg-[#0b1117] space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-restore-merge" type="button" class="py-2.5 text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-[#04110b] transition">追加マージ</button>
+            <button id="btn-restore-replace" type="button" class="py-2.5 text-xs font-extrabold bg-rose-950/60 hover:bg-rose-900/70 text-rose-200 border border-rose-500/50 transition">全置換で復元</button>
+          </div>
+          <button id="btn-cancel-restore-backup" type="button" class="w-full py-2 text-xs font-bold bg-[#151f2b] hover:bg-slate-800 text-slate-300 border border-slate-700 transition">キャンセル</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast -->
     <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-emerald-500 text-[#04110b] border border-emerald-300 text-xs font-extrabold px-4 py-2.5 shadow-xl toast-enter whitespace-nowrap"></div>
   </div>
@@ -1196,14 +1222,19 @@
         }
       }
 
+      function isSafePhotoDataUrl(val) {
+        return typeof val === 'string' && /^data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=\s]+$/i.test(val.trim());
+      }
+
       function getCompanionPhoto(name) {
         const key = (name || '').trim();
-        return key && typeof companionPhotos[key] === 'string' ? companionPhotos[key] : '';
+        const raw = key ? companionPhotos[key] : '';
+        return isSafePhotoDataUrl(raw) ? raw.trim() : '';
       }
 
       function companionPhotoImgHtml(name, cls) {
         const url = getCompanionPhoto(name);
-        return url ? `<img src="${url}" alt="${escapeHtml(name)}" class="${cls}" />` : '';
+        return url ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" class="${cls}" />` : '';
       }
 
       function triggerCompanionPhotoPicker(name) {
@@ -1279,12 +1310,36 @@
         let updatedCount = 0;
         rounds.forEach(r => {
           if (!Array.isArray(r.companions)) return;
+          let touched = false;
           r.companions.forEach(c => {
             if (c && typeof c.name === 'string' && c.name.trim() === current) {
               c.name = next;
               updatedCount++;
+              touched = true;
             }
           });
+          if (touched) {
+            const seen = new Map();
+            const deduped = [];
+            r.companions.forEach(c => {
+              if (!c || typeof c.name !== 'string') return;
+              const k = c.name.trim();
+              if (!k) return;
+              if (!seen.has(k)) {
+                seen.set(k, c);
+                deduped.push(c);
+              } else {
+                const prev = seen.get(k);
+                const prevHasHoles = Array.isArray(prev.holes) && prev.holes.length > 0;
+                const curHasHoles = Array.isArray(c.holes) && c.holes.length > 0;
+                if (!prevHasHoles && curHasHoles) prev.holes = c.holes;
+                if ((prev.totalScore === null || prev.totalScore === undefined) && c.totalScore !== null && c.totalScore !== undefined) {
+                  prev.totalScore = c.totalScore;
+                }
+              }
+            });
+            r.companions = deduped;
+          }
         });
 
         if (companionPhotos[current]) {
@@ -2009,7 +2064,11 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(rounds));
           markBackupDirty();
-        } catch (_) {}
+          return true;
+        } catch (_) {
+          showToast('保存容量が不足しています。不要な同伴者写真を削除するかバックアップしてください');
+          return false;
+        }
       }
 
       function showToast(msg) {
@@ -5998,6 +6057,88 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         document.getElementById('json-file-input').click();
       });
 
+      let pendingRestorePayload = null;
+
+      function closeRestoreBackupModal() {
+        pendingRestorePayload = null;
+        const modal = document.getElementById('modal-restore-backup');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      function executeBackupRestore(payload, mode) {
+        if (!payload) return;
+        const { incomingRounds, incomingPhotos, incomingClubBag, incomingPrefMap, incomingDefaultPlayer } = payload;
+        if (mode === 'merge') {
+          const existingIds = new Set(rounds.map(r => r.id));
+          const existingKeys = new Set(rounds.map(r => `${normalizeDateKey(r.playDate)}__${(r.courseName || '').trim()}`));
+          let added = 0;
+          incomingRounds.forEach(item => {
+            if (!item || !Array.isArray(item.holes)) return;
+            const key = `${normalizeDateKey(item.playDate)}__${(item.courseName || '').trim()}`;
+            if ((item.id && existingIds.has(item.id)) || (normalizeDateKey(item.playDate) && existingKeys.has(key))) return;
+            rounds.push(item);
+            if (item.id) existingIds.add(item.id);
+            existingKeys.add(key);
+            added++;
+          });
+          if (incomingPhotos) {
+            Object.entries(incomingPhotos).forEach(([k, v]) => {
+              if (isSafePhotoDataUrl(v) && !companionPhotos[k]) companionPhotos[k] = v.trim();
+            });
+            saveCompanionPhotos();
+          }
+          if (incomingPrefMap) {
+            Object.entries(incomingPrefMap).forEach(([k, v]) => {
+              if (typeof v === 'string' && !coursePrefMap[k]) coursePrefMap[k] = v;
+            });
+            saveCoursePrefMap(coursePrefMap);
+          }
+          if (incomingDefaultPlayer && !loadDefaultPlayerName()) {
+            saveDefaultPlayerName(incomingDefaultPlayer);
+          }
+          if (saveRounds()) clearBackupDirty();
+          renderHome();
+          showToast(`${added}件を追加マージしました（合計${rounds.length}件）`);
+        } else {
+          rounds = incomingRounds;
+          if (incomingPhotos) {
+            const safePhotos = {};
+            Object.entries(incomingPhotos).forEach(([k, v]) => {
+              if (isSafePhotoDataUrl(v)) safePhotos[k] = v.trim();
+            });
+            companionPhotos = safePhotos;
+            saveCompanionPhotos();
+          }
+          if (incomingClubBag) {
+            clubBag = [...incomingClubBag];
+            saveClubBag(clubBag);
+          }
+          if (incomingPrefMap) {
+            coursePrefMap = { ...incomingPrefMap };
+            saveCoursePrefMap(coursePrefMap);
+          }
+          if (incomingDefaultPlayer) {
+            saveDefaultPlayerName(incomingDefaultPlayer);
+          }
+          if (saveRounds()) clearBackupDirty();
+          renderHome();
+          showToast(`${incomingRounds.length}件のラウンドを復元しました`);
+        }
+      }
+
+      document.getElementById('btn-close-restore-backup').addEventListener('click', closeRestoreBackupModal);
+      document.getElementById('btn-cancel-restore-backup').addEventListener('click', closeRestoreBackupModal);
+      document.getElementById('btn-restore-merge').addEventListener('click', () => {
+        const p = pendingRestorePayload;
+        closeRestoreBackupModal();
+        executeBackupRestore(p, 'merge');
+      });
+      document.getElementById('btn-restore-replace').addEventListener('click', () => {
+        const p = pendingRestorePayload;
+        closeRestoreBackupModal();
+        executeBackupRestore(p, 'replace');
+      });
+
       document.getElementById('json-file-input').addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
@@ -6021,59 +6162,22 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
             const incomingPrefMap = isBackupObj && data.coursePrefMap && typeof data.coursePrefMap === 'object' && !Array.isArray(data.coursePrefMap) ? data.coursePrefMap : null;
             const incomingDefaultPlayer = isBackupObj && typeof data.defaultPlayer === 'string' && data.defaultPlayer.trim() ? data.defaultPlayer.trim() : '';
             if (!Array.isArray(incomingRounds)) throw new Error();
-            if (rounds.length > 0 && confirm(`既存データ（${rounds.length}件）に今回の${incomingRounds.length}件を追加マージしますか？\n（OK＝追加マージ / キャンセル＝全置換で復元）`)) {
-              const existingIds = new Set(rounds.map(r => r.id));
-              const existingKeys = new Set(rounds.map(r => `${normalizeDateKey(r.playDate)}__${(r.courseName || '').trim()}`));
-              let added = 0;
-              incomingRounds.forEach(item => {
-                if (!item || !Array.isArray(item.holes)) return;
-                const key = `${normalizeDateKey(item.playDate)}__${(item.courseName || '').trim()}`;
-                if ((item.id && existingIds.has(item.id)) || (normalizeDateKey(item.playDate) && existingKeys.has(key))) return;
-                rounds.push(item);
-                if (item.id) existingIds.add(item.id);
-                existingKeys.add(key);
-                added++;
-              });
-              if (incomingPhotos) {
-                Object.entries(incomingPhotos).forEach(([k, v]) => {
-                  if (typeof v === 'string' && !companionPhotos[k]) companionPhotos[k] = v;
-                });
-                saveCompanionPhotos();
+
+            const payload = { incomingRounds, incomingPhotos, incomingClubBag, incomingPrefMap, incomingDefaultPlayer };
+            if (rounds.length > 0) {
+              pendingRestorePayload = payload;
+              const extras = [];
+              if (incomingPhotos && Object.keys(incomingPhotos).length > 0) extras.push(`写真${Object.keys(incomingPhotos).length}件`);
+              if (incomingClubBag) extras.push('クラブ設定');
+              if (incomingPrefMap && Object.keys(incomingPrefMap).length > 0) extras.push('都道府県マップ');
+              const extraNote = extras.length > 0 ? `（${extras.join('・')}含む）` : '';
+              const summaryEl = document.getElementById('restore-backup-summary');
+              if (summaryEl) {
+                summaryEl.textContent = `既存データ ${rounds.length}件 に対して、バックアップ ${incomingRounds.length}件${extraNote} をどう取り込みますか？`;
               }
-              if (incomingPrefMap) {
-                Object.entries(incomingPrefMap).forEach(([k, v]) => {
-                  if (typeof v === 'string' && !coursePrefMap[k]) coursePrefMap[k] = v;
-                });
-                saveCoursePrefMap(coursePrefMap);
-              }
-              if (incomingDefaultPlayer && !loadDefaultPlayerName()) {
-                saveDefaultPlayerName(incomingDefaultPlayer);
-              }
-              saveRounds();
-              clearBackupDirty();
-              renderHome();
-              showToast(`${added}件を追加マージしました（合計${rounds.length}件）`);
+              document.getElementById('modal-restore-backup').classList.remove('hidden');
             } else {
-              rounds = incomingRounds;
-              if (incomingPhotos) {
-                companionPhotos = { ...incomingPhotos };
-                saveCompanionPhotos();
-              }
-              if (incomingClubBag) {
-                clubBag = [...incomingClubBag];
-                saveClubBag(clubBag);
-              }
-              if (incomingPrefMap) {
-                coursePrefMap = { ...incomingPrefMap };
-                saveCoursePrefMap(coursePrefMap);
-              }
-              if (incomingDefaultPlayer) {
-                saveDefaultPlayerName(incomingDefaultPlayer);
-              }
-              saveRounds();
-              clearBackupDirty();
-              renderHome();
-              showToast(`${incomingRounds.length}件のラウンドを復元しました`);
+              executeBackupRestore(payload, 'replace');
             }
           } catch (_) {
             showToast('JSONファイルの形式が正しくありません');
