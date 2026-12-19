@@ -137,6 +137,8 @@
       stroke-width: 2.2;
       filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.75));
     }
+      .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
   </style>
 </head>
 <body class="min-h-screen bg-[#080c10] text-slate-100">
@@ -151,14 +153,15 @@
           </button>
           <span id="brand-icon" class="w-1.5 h-5 bg-emerald-400 shrink-0 inline-block"></span>
           <h1 id="header-title" class="font-extrabold text-sm tracking-wide text-slate-100 truncate">ゴルフスコア管理</h1>
-          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v39</span>
+          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v40</span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btn-open-settings" type="button" class="p-2 text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 transition" title="クラブ設定" aria-label="設定">
             <i data-lucide="settings" class="w-4 h-4"></i>
           </button>
-          <button id="btn-export" class="p-2 text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 transition" title="JSONバックアップ出力" aria-label="JSONエクスポート">
+          <button id="btn-export" class="relative p-2 text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 transition" title="JSONバックアップ出力" aria-label="JSONエクスポート">
             <i data-lucide="download" class="w-4 h-4"></i>
+            <span id="export-dirty-dot" class="hidden absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-amber-400" title="未バックアップの変更あり"></span>
           </button>
           <button id="btn-import-json" class="p-2 text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 transition" title="JSONバックアップ読込" aria-label="JSONインポート">
             <i data-lucide="upload" class="w-4 h-4"></i>
@@ -187,7 +190,7 @@
           <div id="kpi-avg" class="text-xl font-black text-emerald-400 mt-0.5 leading-none">-</div>
         </div>
         <button id="btn-kpi-best" type="button" class="bg-[#0f161e] hover:bg-[#16202c] active:bg-[#1b2735] p-2.5 text-center border-t-2 border-amber-500 transition disabled:pointer-events-none" title="ベストスコアのラウンドを表示">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400">BEST</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">BEST <span class="text-amber-400/80">›</span></div>
           <div id="kpi-best" class="text-xl font-black text-amber-400 mt-0.5 leading-none">-</div>
         </button>
         <div class="bg-[#0f161e] p-2.5 text-center">
@@ -228,10 +231,10 @@
       <section id="home-list-section">
         <div class="flex items-center justify-between gap-2 mb-2">
           <div class="text-[11px] font-bold tracking-wider uppercase text-slate-400" id="list-section-label">SCORE LOG</div>
-          <span id="list-hint" class="text-[11px] text-slate-500">タップで詳細・パット編集</span>
+          <span id="list-hint" class="text-[11px] text-slate-400">タップで詳細・パット編集</span>
         </div>
         <div id="rounds-list" class="space-y-2"></div>
-        <div id="companions-filter-bar" class="hidden mb-2.5">
+        <div id="companions-filter-bar" class="hidden mb-2.5 space-y-1.5">
           <div class="flex items-center gap-1.5 bg-[#0f161e] border border-slate-700 focus-within:border-emerald-400 px-2.5 py-1.5">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 shrink-0"></i>
             <input id="companion-search-input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="名前で絞り込み（例：山田）" class="min-w-0 flex-1 bg-transparent text-slate-100 placeholder-slate-500 focus:outline-none" />
@@ -239,6 +242,13 @@
             <button id="btn-clear-companion-search" type="button" class="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-white opacity-0 pointer-events-none shrink-0" aria-label="絞り込みをクリア">
               <i data-lucide="x" class="w-4 h-4"></i>
             </button>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-mono text-slate-400 tracking-wider">SORT</span>
+            <div class="grid grid-cols-2 gap-1">
+              <button id="btn-comp-sort-count" type="button" class="px-2.5 py-1 text-[11px] font-bold border transition bg-emerald-500 text-[#04110b] border-emerald-400">回数順</button>
+              <button id="btn-comp-sort-recent" type="button" class="px-2.5 py-1 text-[11px] font-bold border transition bg-[#0f161e] text-slate-300 border-slate-700 hover:bg-slate-800">最近順</button>
+            </div>
           </div>
         </div>
         <div id="companions-list" class="hidden space-y-2 min-h-[65vh]"></div>
@@ -297,14 +307,24 @@
       <!-- Analysis Section (Hidden unless Analysis tab active) -->
       <section id="analysis-section" class="hidden space-y-3.5">
         <!-- Period Filter Bar (Sticky below AppBar) -->
-        <div class="sticky z-[19] bg-[#080c10]/95 backdrop-blur -mx-3.5 px-3.5 -mt-3.5 py-2.5 border-b border-slate-800/90 flex items-center justify-between gap-2" style="top: calc(3.5rem + env(safe-area-inset-top, 0px));">
-          <div id="analysis-period-bar" class="grid grid-cols-4 gap-1 flex-1">
-            <button type="button" data-period="5" class="analysis-period-btn py-1.5 text-[11px] font-bold border transition">直近5R</button>
-            <button type="button" data-period="12" class="analysis-period-btn py-1.5 text-[11px] font-bold border transition">直近12R</button>
-            <button type="button" data-period="year" class="analysis-period-btn py-1.5 text-[11px] font-bold border transition">今年</button>
-            <button type="button" data-period="all" class="analysis-period-btn py-1.5 text-[11px] font-bold border transition">全期間</button>
+        <div id="analysis-sticky-header" class="sticky z-[19] bg-[#080c10]/95 backdrop-blur -mx-3.5 px-3.5 -mt-3.5 py-2.5 border-b border-slate-800/90 space-y-2" style="top: calc(3.5rem + env(safe-area-inset-top, 0px));">
+          <div class="flex items-center justify-between gap-2">
+            <div id="analysis-period-bar" class="grid grid-cols-4 gap-1 flex-1">
+              <button type="button" data-period="5" class="analysis-period-btn py-1.5 text-[11px] font-bold border transition">直近5R</button>
+              <button type="button" data-period="12" class="analysis-period-btn py-1.5 text-[11px] font-bold border transition">直近12R</button>
+              <button type="button" data-period="year" class="analysis-period-btn py-1.5 text-[11px] font-bold border transition">今年</button>
+              <button type="button" data-period="all" class="analysis-period-btn py-1.5 text-[11px] font-bold border transition">全期間</button>
+            </div>
+            <span id="analysis-target-count" class="text-[10px] font-mono text-slate-400 shrink-0">0R</span>
           </div>
-          <span id="analysis-target-count" class="text-[10px] font-mono text-slate-400 shrink-0">0R</span>
+          <div id="analysis-jump-bar" class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <button type="button" data-analysis-jump="analysis-blowup-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-rose-300 border border-slate-700 transition">大叩き</button>
+            <button type="button" data-analysis-jump="analysis-fw-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-emerald-300 border border-slate-700 transition">FW</button>
+            <button type="button" data-analysis-jump="analysis-club-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-sky-300 border border-slate-700 transition">クラブ</button>
+            <button type="button" data-analysis-jump="analysis-putts-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-amber-300 border border-slate-700 transition">パット</button>
+            <button type="button" data-analysis-jump="analysis-weakness-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-slate-200 border border-slate-700 transition">弱点</button>
+            <button type="button" data-analysis-jump="analysis-courses-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-cyan-300 border border-slate-700 transition">コース</button>
+          </div>
         </div>
 
         <!-- Empty state -->
@@ -325,19 +345,19 @@
             </div>
             <div class="grid grid-cols-3 gap-px bg-slate-800 border border-slate-800 text-center">
               <div class="bg-[#0b1117] py-2 px-1">
-                <div class="text-[9px] text-slate-400 tracking-wider">実平均</div>
+                <div class="text-[10px] text-slate-400 tracking-wider">実平均</div>
                 <div id="an-sim-actual" class="text-lg font-black font-mono text-white leading-tight mt-0.5">-</div>
-                <div id="an-sim-normal-avg" class="text-[9px] font-mono text-slate-500 mt-0.5">-</div>
+                <div id="an-sim-normal-avg" class="text-[10px] font-mono text-slate-500 mt-0.5">-</div>
               </div>
               <div class="bg-[#0b1117] py-2 px-1">
-                <div class="text-[9px] text-rose-300 tracking-wider">大叩きロス</div>
+                <div class="text-[10px] text-rose-300 tracking-wider">大叩きロス</div>
                 <div id="an-sim-loss" class="text-lg font-black font-mono text-rose-400 leading-tight mt-0.5">-</div>
-                <div id="an-sim-loss-share" class="text-[9px] font-mono text-rose-400/80 mt-0.5">-</div>
+                <div id="an-sim-loss-share" class="text-[10px] font-mono text-rose-400/80 mt-0.5">-</div>
               </div>
               <div class="bg-[#0b1117] py-2 px-1">
-                <div class="text-[9px] text-emerald-300 tracking-wider">普段通りなら</div>
+                <div class="text-[10px] text-emerald-300 tracking-wider">普段通りなら</div>
                 <div id="an-sim-baseline" class="text-lg font-black font-mono text-emerald-400 leading-tight mt-0.5">-</div>
-                <div class="text-[9px] font-mono text-emerald-400/80 mt-0.5">通常H水準換算</div>
+                <div class="text-[10px] font-mono text-emerald-400/80 mt-0.5">通常H水準換算</div>
               </div>
             </div>
             <div id="an-blowup-summary-bar" class="text-[11px] bg-[#0b1117] border border-slate-800 px-3 py-2 text-slate-300 leading-snug"></div>
@@ -410,7 +430,7 @@
             <div class="pt-2.5 border-t border-slate-800 space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-[10px] font-bold text-slate-400">ホール時間帯別 平均オーバー（3Hブロック）</span>
-                <span class="text-[9px] font-mono text-slate-500">赤=最弱 / 緑=最安定</span>
+                <span class="text-[10px] font-mono text-slate-500">赤=最弱 / 緑=最安定</span>
               </div>
               <div id="an-block-bars" class="grid grid-cols-6 gap-1.5 items-end pt-2"></div>
             </div>
@@ -704,10 +724,11 @@
             <div id="putt-buttons" class="grid grid-cols-4 gap-2"></div>
           </div>
           <div>
-            <div class="flex items-center justify-between mb-1.5">
+            <div class="flex items-center justify-between gap-2 mb-1">
               <span class="text-[11px] font-bold text-slate-400">OB / ペナ / バンカー</span>
-              <span class="text-[10px] text-slate-500">0から−で未計測</span>
+              <span class="text-[10px] text-slate-400">0から−で未計測</span>
             </div>
+            <div class="text-[10px] text-slate-400 mb-1.5">OB=白杭回数 / ペナ=池・アンプレ等</div>
             <div id="putt-modal-hazards" class="grid grid-cols-3 gap-2"></div>
           </div>
           <div>
@@ -723,6 +744,10 @@
               <span id="putt-approach-selected" class="text-[11px] font-mono text-emerald-400">-</span>
             </div>
             <div id="putt-modal-approach-clubs" class="flex flex-wrap gap-1.5"></div>
+            <div class="mt-2 pt-2 border-t border-slate-800/80">
+              <div class="text-[10px] text-slate-400 mb-1.5">狙った距離帯（任意）</div>
+              <div id="putt-modal-approach-dist" class="flex flex-wrap gap-1.5"></div>
+            </div>
           </div>
           <div>
             <label for="putt-modal-memo" class="block text-[11px] font-bold text-slate-400 mb-1.5">ホールメモ</label>
@@ -986,12 +1011,17 @@
                 <span id="draft-approach-selected" class="text-[11px] font-mono text-emerald-400">-</span>
               </div>
               <div id="draft-approach-clubs" class="flex flex-wrap gap-1.5"></div>
+              <div class="mt-2 pt-2 border-t border-slate-800/80">
+                <div class="text-[10px] text-slate-400 mb-1.5">狙った距離帯（任意）</div>
+                <div id="draft-approach-dist" class="flex flex-wrap gap-1.5"></div>
+              </div>
             </div>
             <div>
-              <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center justify-between gap-2 mb-1">
                 <span class="text-[11px] font-bold text-slate-400">OB / ペナ / バンカー</span>
-                <span class="text-[10px] text-slate-500">0から−で未計測</span>
+                <span class="text-[10px] text-slate-400">0から−で未計測</span>
               </div>
+              <div class="text-[10px] text-slate-400 mb-1.5">OB=白杭回数 / ペナ=池・アンプレ等</div>
               <div id="draft-hole-hazards" class="grid grid-cols-3 gap-2"></div>
             </div>
             <div>
@@ -1047,6 +1077,35 @@
       </div>
     </div>
 
+    <!-- Companion Rename Modal -->
+    <div id="modal-rename-companion" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-[#0f161e] border border-slate-700 w-full max-w-sm overflow-hidden shadow-2xl">
+        <div class="px-4 py-3 border-b border-slate-800 bg-[#0b1117] flex items-center justify-between">
+          <h3 class="font-bold text-slate-100 text-sm">同伴者の名前変更・統合</h3>
+          <button id="btn-close-rename-companion" type="button" class="p-1 text-slate-400 hover:text-white hover:bg-slate-800" aria-label="閉じる">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="p-4 space-y-3">
+          <div class="text-xs text-slate-400">
+            変更対象：<span id="rename-companion-current" class="font-bold text-slate-100"></span>
+          </div>
+          <div>
+            <label for="rename-companion-input" class="block text-[11px] font-bold text-slate-400 mb-1">新しい名前</label>
+            <input id="rename-companion-input" type="text" autocomplete="off" class="w-full bg-[#080c10] text-slate-100 placeholder-slate-500 border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:border-emerald-400" placeholder="同伴者名を入力" />
+          </div>
+          <div id="rename-companion-merge-warn" class="hidden bg-amber-500/10 border border-amber-500/40 px-3 py-2 text-xs text-amber-200 leading-relaxed">
+            同名の同伴者がすでに存在します。保存すると2人のラウンド履歴が1人に統合されます。
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">※ 既存の同伴者名と同じ名前にすると、過去の全ラウンド履歴を1人に統合できます。</p>
+        </div>
+        <div class="p-3 border-t border-slate-800 bg-[#0b1117] flex items-center gap-2">
+          <button id="btn-cancel-rename-companion" type="button" class="flex-1 py-2.5 text-xs font-bold bg-[#151f2b] hover:bg-slate-800 text-slate-200 border border-slate-700 transition">キャンセル</button>
+          <button id="btn-confirm-rename-companion" type="button" class="flex-1 py-2.5 text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-[#04110b] transition">変更を保存</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast -->
     <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-emerald-500 text-[#04110b] border border-emerald-300 text-xs font-extrabold px-4 py-2.5 shadow-xl toast-enter whitespace-nowrap"></div>
   </div>
@@ -1060,6 +1119,57 @@
       const CLUB_BAG_KEY = 'golf_score_club_bag_v1';
       const DRAFT_MEMO_KEY = 'golf_score_draft_memo_v1';
       const COMPANION_PHOTOS_KEY = 'golf_score_companion_photos_v1';
+      const BACKUP_DIRTY_KEY = 'golf_score_dirty_v1';
+      const APPROACH_DIST_OPTIONS = ['〜30y', '50y', '70y', '100y', '120y+'];
+
+      function updateBackupDirtyDot() {
+        const dot = document.getElementById('export-dirty-dot');
+        if (!dot) return;
+        let isDirty = false;
+        try {
+          isDirty = localStorage.getItem(BACKUP_DIRTY_KEY) === '1';
+        } catch (_) {}
+        dot.classList.toggle('hidden', !isDirty);
+      }
+
+      function markBackupDirty() {
+        try {
+          localStorage.setItem(BACKUP_DIRTY_KEY, '1');
+        } catch (_) {}
+        updateBackupDirtyDot();
+      }
+
+      function clearBackupDirty() {
+        try {
+          localStorage.removeItem(BACKUP_DIRTY_KEY);
+        } catch (_) {}
+        updateBackupDirtyDot();
+      }
+
+      function renderApproachDistChips(container, currentVal, onSelect) {
+        if (!container) return;
+        container.innerHTML = '';
+        APPROACH_DIST_OPTIONS.forEach(dist => {
+          const isSelected = currentVal === dist;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-2.5 py-1.5 text-xs font-mono font-bold border transition ${
+            isSelected
+              ? 'bg-cyan-400 text-[#04110b] border-cyan-300'
+              : 'bg-[#151f2b] hover:bg-slate-800 text-slate-200 border-slate-700'
+          }`;
+          btn.textContent = dist;
+          btn.addEventListener('click', () => onSelect(isSelected ? '' : dist));
+          container.appendChild(btn);
+        });
+      }
+
+      function formatApproachSummary(club, dist) {
+        if (club && dist) return `${club} (${dist})`;
+        if (club) return club;
+        if (dist) return dist;
+        return '-';
+      }
 
       function loadCompanionPhotos() {
         try {
@@ -1078,6 +1188,7 @@
       function saveCompanionPhotos() {
         try {
           localStorage.setItem(COMPANION_PHOTOS_KEY, JSON.stringify(companionPhotos));
+          markBackupDirty();
           return true;
         } catch (_) {
           showToast('保存容量が不足しています。不要な写真を削除してください');
@@ -1104,21 +1215,66 @@
         }
       }
 
+      let renamingCompanionTarget = '';
+
+      function updateRenameCompanionWarning() {
+        const inp = document.getElementById('rename-companion-input');
+        const warn = document.getElementById('rename-companion-merge-warn');
+        const confirmBtn = document.getElementById('btn-confirm-rename-companion');
+        if (!inp || !warn || !confirmBtn) return;
+        const next = inp.value.trim();
+        const exists = Boolean(
+          next &&
+          next !== renamingCompanionTarget &&
+          rounds.some(r =>
+            Array.isArray(r.companions) && r.companions.some(c => (c && c.name ? c.name.trim() : '') === next)
+          )
+        );
+        warn.classList.toggle('hidden', !exists);
+        confirmBtn.textContent = exists ? '統合して保存' : '変更を保存';
+      }
+
+      function closeRenameCompanionModal() {
+        renamingCompanionTarget = '';
+        const modal = document.getElementById('modal-rename-companion');
+        if (modal) modal.classList.add('hidden');
+      }
+
       function renameCompanionGlobal(oldName) {
         const current = (oldName || '').trim();
         if (!current) return;
-        const raw = prompt(`「${current}」の新しい名前を入力してください\n※ 既存の同伴者名と同じにすると1人に統合されます`, current);
-        if (raw === null) return;
-        const next = raw.trim();
-        if (!next || next === current) return;
+        renamingCompanionTarget = current;
+        const curEl = document.getElementById('rename-companion-current');
+        const inp = document.getElementById('rename-companion-input');
+        const modal = document.getElementById('modal-rename-companion');
+        if (!curEl || !inp || !modal) return;
+        curEl.textContent = current;
+        inp.value = current;
+        updateRenameCompanionWarning();
+        modal.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          inp.focus();
+          inp.select();
+        });
+      }
+
+      function applyRenameCompanionGlobal() {
+        const current = renamingCompanionTarget;
+        const inp = document.getElementById('rename-companion-input');
+        if (!current || !inp) return;
+        const next = inp.value.trim();
+        if (!next) {
+          showToast('新しい名前を入力してください');
+          return;
+        }
+        if (next === current) {
+          closeRenameCompanionModal();
+          return;
+        }
 
         const targetExists = rounds.some(r =>
           Array.isArray(r.companions) && r.companions.some(c => (c && c.name ? c.name.trim() : '') === next)
         );
-        if (targetExists) {
-          const ok = confirm(`「${next}」はすでに存在します。「${current}」の履歴を「${next}」に統合しますか？`);
-          if (!ok) return;
-        }
 
         let updatedCount = 0;
         rounds.forEach(r => {
@@ -1140,6 +1296,7 @@
         }
 
         saveRounds();
+        closeRenameCompanionModal();
         expandedCompanion = next;
         renderCompanionsList();
         showToast(targetExists
@@ -1364,6 +1521,7 @@
       function saveClubBag(list) {
         try {
           localStorage.setItem(CLUB_BAG_KEY, JSON.stringify(list));
+          markBackupDirty();
         } catch (_) {}
       }
 
@@ -1430,8 +1588,9 @@
       function getDraftHole(num) {
         const key = String(num);
         if (!draftMemo.holes[key] || typeof draftMemo.holes[key] !== 'object') {
-          draftMemo.holes[key] = { teeClub: '', approachClub: '', memo: '', ob: null, penalty: null, bunker: null };
+          draftMemo.holes[key] = { teeClub: '', approachClub: '', approachDist: '', memo: '', ob: null, penalty: null, bunker: null };
         } else {
+          if (draftMemo.holes[key].approachDist === undefined) draftMemo.holes[key].approachDist = '';
           if (draftMemo.holes[key].ob === undefined) draftMemo.holes[key].ob = null;
           if (draftMemo.holes[key].penalty === undefined) draftMemo.holes[key].penalty = null;
           if (draftMemo.holes[key].bunker === undefined) draftMemo.holes[key].bunker = null;
@@ -1445,6 +1604,7 @@
         return Boolean(
           (h.teeClub && h.teeClub.trim()) ||
           (h.approachClub && h.approachClub.trim()) ||
+          (h.approachDist && h.approachDist.trim()) ||
           (h.memo && h.memo.trim()) ||
           (typeof h.ob === 'number' && Number.isFinite(h.ob)) ||
           (typeof h.penalty === 'number' && Number.isFinite(h.penalty)) ||
@@ -1503,6 +1663,7 @@
           if (!target) continue;
           if (src.teeClub) target.teeClub = src.teeClub;
           if (src.approachClub) target.approachClub = src.approachClub;
+          if (src.approachDist) target.approachDist = src.approachDist;
           if (typeof src.ob === 'number' && Number.isFinite(src.ob)) target.ob = src.ob;
           if (typeof src.penalty === 'number' && Number.isFinite(src.penalty)) target.penalty = src.penalty;
           if (typeof src.bunker === 'number' && Number.isFinite(src.bunker)) target.bunker = src.bunker;
@@ -1583,6 +1744,7 @@
       function saveCoursePrefMap(map) {
         try {
           localStorage.setItem(COURSE_PREF_MAP_KEY, JSON.stringify(map));
+          markBackupDirty();
         } catch (_) {}
       }
 
@@ -1821,6 +1983,9 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
       let homeTab = 'rounds'; // 'rounds' | 'companions' | 'map'
       let expandedCompanion = null;
       let companionSearchQuery = '';
+      let companionSort = 'count'; // 'count' | 'recent'
+      let savedHomeScrollY = 0;
+      let shouldRestoreHomeScroll = false;
       let selectedPrefCode = null;
       let japanMapLoaded = false;
       let japanMapLoading = false;
@@ -1843,6 +2008,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
       function saveRounds() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(rounds));
+          markBackupDirty();
         } catch (_) {}
       }
 
@@ -1924,6 +2090,11 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
 
         renderChart(avg);
         renderHomeTab();
+        if (shouldRestoreHomeScroll) {
+          const y = savedHomeScrollY;
+          shouldRestoreHomeScroll = false;
+          requestAnimationFrame(() => window.scrollTo(0, y));
+        }
       }
 
       let bestRoundId = null;
@@ -2290,19 +2461,19 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
             </div>
             <div class="grid grid-cols-3 gap-px bg-slate-800 border border-slate-800 text-center">
               <div class="bg-[#0b1117] py-2 px-1">
-                <div class="text-[9px] text-rose-300 font-bold">左ミス (${fwStats.left.cnt}回)</div>
+                <div class="text-[10px] text-rose-300 font-bold">左ミス (${fwStats.left.cnt}回)</div>
                 <div class="text-sm font-black font-mono text-white mt-0.5">${fmtOv(fwStats.left)}</div>
-                <div class="text-[9px] font-mono text-rose-400/90">${diffTxt(fwStats.left)}</div>
+                <div class="text-[10px] font-mono text-rose-400/90">${diffTxt(fwStats.left)}</div>
               </div>
               <div class="bg-[#0b1117] py-2 px-1">
-                <div class="text-[9px] text-emerald-300 font-bold">FWキープ (${fwStats.hit.cnt}回)</div>
+                <div class="text-[10px] text-emerald-300 font-bold">FWキープ (${fwStats.hit.cnt}回)</div>
                 <div class="text-sm font-black font-mono text-emerald-300 mt-0.5">${fmtOv(fwStats.hit)}</div>
-                <div class="text-[9px] font-mono text-emerald-400/80">${hPct.toFixed(1)}%</div>
+                <div class="text-[10px] font-mono text-emerald-400/80">${hPct.toFixed(1)}%</div>
               </div>
               <div class="bg-[#0b1117] py-2 px-1">
-                <div class="text-[9px] text-amber-300 font-bold">右ミス (${fwStats.right.cnt}回)</div>
+                <div class="text-[10px] text-amber-300 font-bold">右ミス (${fwStats.right.cnt}回)</div>
                 <div class="text-sm font-black font-mono text-white mt-0.5">${fmtOv(fwStats.right)}</div>
-                <div class="text-[9px] font-mono text-amber-400/90">${diffTxt(fwStats.right)}</div>
+                <div class="text-[10px] font-mono text-amber-400/90">${diffTxt(fwStats.right)}</div>
               </div>
             </div>`;
         } else {
@@ -2310,10 +2481,10 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         }
         const hwRow = document.getElementById('an-huawei-row');
         hwRow.innerHTML = `
-          <div class="bg-[#0b1117] py-2 px-1"><div class="text-[9px] text-slate-400">パーオン</div><div class="text-xs font-black font-mono text-sky-300 mt-0.5">${girHoles > 0 ? ((girHits / girHoles) * 100).toFixed(1) + '%' : '-'}</div></div>
-          <div class="bg-[#0b1117] py-2 px-1"><div class="text-[9px] text-slate-400">平均OB</div><div class="text-xs font-black font-mono text-rose-300 mt-0.5">${obRounds > 0 ? (obSum / obRounds).toFixed(1) : '-'}</div></div>
-          <div class="bg-[#0b1117] py-2 px-1"><div class="text-[9px] text-slate-400">平均ペナ</div><div class="text-xs font-black font-mono text-amber-300 mt-0.5">${penRounds > 0 ? (penSum / penRounds).toFixed(1) : '-'}</div></div>
-          <div class="bg-[#0b1117] py-2 px-1"><div class="text-[9px] text-slate-400">平均バンカー</div><div class="text-xs font-black font-mono text-slate-200 mt-0.5">${bnkRounds > 0 ? (bnkSum / bnkRounds).toFixed(1) : '-'}</div></div>
+          <div class="bg-[#0b1117] py-2 px-1"><div class="text-[10px] text-slate-400">パーオン</div><div class="text-xs font-black font-mono text-sky-300 mt-0.5">${girHoles > 0 ? ((girHits / girHoles) * 100).toFixed(1) + '%' : '-'}</div></div>
+          <div class="bg-[#0b1117] py-2 px-1"><div class="text-[10px] text-slate-400">平均OB</div><div class="text-xs font-black font-mono text-rose-300 mt-0.5">${obRounds > 0 ? (obSum / obRounds).toFixed(1) : '-'}</div></div>
+          <div class="bg-[#0b1117] py-2 px-1"><div class="text-[10px] text-slate-400">平均ペナ</div><div class="text-xs font-black font-mono text-amber-300 mt-0.5">${penRounds > 0 ? (penSum / penRounds).toFixed(1) : '-'}</div></div>
+          <div class="bg-[#0b1117] py-2 px-1"><div class="text-[10px] text-slate-400">平均バンカー</div><div class="text-xs font-black font-mono text-slate-200 mt-0.5">${bnkRounds > 0 ? (bnkSum / bnkRounds).toFixed(1) : '-'}</div></div>
         `;
 
         // 2.5. Tee Club Stability Analysis
@@ -2411,7 +2582,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
                   </td>
                   <td class="py-2 px-1 text-right font-mono">
                     <div class="text-xs font-extrabold ${avgCls}">${fmtOver(avg)}</div>
-                    ${st.blowup > 0 ? `<div class="text-[9px] text-rose-400/90">+4以上 ${blowPct}%</div>` : `<div class="text-[9px] text-slate-500">+4なし</div>`}
+                    ${st.blowup > 0 ? `<div class="text-[10px] text-rose-400/90">+4以上 ${blowPct}%</div>` : `<div class="text-[10px] text-slate-500">+4なし</div>`}
                   </td>
                   <td class="py-2 px-1 text-right font-mono text-[11px] text-slate-200">${stablePct}%</td>
                   <td class="py-2 px-1 text-right font-mono text-[11px] text-sky-300">${thirdVal}</td>
@@ -2424,7 +2595,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
               <div class="border border-slate-800 bg-[#0b1117] overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                   <thead>
-                    <tr class="bg-[#080c10] text-[9px] font-bold text-slate-400 tracking-wider">
+                    <tr class="bg-[#080c10] text-[10px] font-bold text-slate-400 tracking-wider">
                       <th class="py-1.5 pl-2.5 pr-1">クラブ</th>
                       <th class="py-1.5 px-1 text-right">平均オーバー</th>
                       <th class="py-1.5 px-1 text-right">ボギー以内</th>
@@ -2469,9 +2640,9 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           const threePlusPct = ((p3 + p4) / pHoles) * 100;
           puttsBody.innerHTML = `
             <div class="grid grid-cols-3 gap-px bg-slate-800 border border-slate-800 text-center">
-              <div class="bg-[#0b1117] py-2 px-1"><div class="text-[9px] text-slate-400">平均パット</div><div class="text-lg font-black font-mono text-white mt-0.5">${avgP.toFixed(1)}</div></div>
-              <div class="bg-[#0b1117] py-2 px-1"><div class="text-[9px] text-amber-300">3パット以上率</div><div class="text-lg font-black font-mono text-amber-300 mt-0.5">${threePlusPct.toFixed(1)}%</div></div>
-              <div class="bg-[#0b1117] py-2 px-1"><div class="text-[9px] text-emerald-300">1パット以下率</div><div class="text-lg font-black font-mono text-emerald-400 mt-0.5">${p1Pct.toFixed(1)}%</div></div>
+              <div class="bg-[#0b1117] py-2 px-1"><div class="text-[10px] text-slate-400">平均パット</div><div class="text-lg font-black font-mono text-white mt-0.5">${avgP.toFixed(1)}</div></div>
+              <div class="bg-[#0b1117] py-2 px-1"><div class="text-[10px] text-amber-300">3パット以上率</div><div class="text-lg font-black font-mono text-amber-300 mt-0.5">${threePlusPct.toFixed(1)}%</div></div>
+              <div class="bg-[#0b1117] py-2 px-1"><div class="text-[10px] text-emerald-300">1パット以下率</div><div class="text-lg font-black font-mono text-emerald-400 mt-0.5">${p1Pct.toFixed(1)}%</div></div>
             </div>
             <div class="space-y-1">
               <div class="w-full h-5 flex border border-slate-700 overflow-hidden font-mono text-[10px] font-bold">
@@ -2480,7 +2651,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
                 ${p3Pct > 0 ? `<div style="width:${p3Pct.toFixed(1)}%" class="bg-amber-400 text-[#04110b] flex items-center justify-center">${p3Pct >= 12 ? p3Pct.toFixed(0) + '%' : ''}</div>` : ''}
                 ${p4Pct > 0 ? `<div style="width:${p4Pct.toFixed(1)}%" class="bg-rose-500 text-white flex items-center justify-center">${p4Pct >= 12 ? p4Pct.toFixed(0) + '%' : ''}</div>` : ''}
               </div>
-              <div class="flex items-center justify-between text-[9px] font-mono text-slate-400">
+              <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
                 <span><span class="text-emerald-400">■</span> 0-1P: ${p1Pct.toFixed(1)}% (${p1})</span>
                 <span><span class="text-sky-400">■</span> 2P: ${p2Pct.toFixed(1)}% (${p2})</span>
                 <span><span class="text-amber-300">■</span> 3P: ${p3Pct.toFixed(1)}% (${p3})</span>
@@ -2555,7 +2726,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
               <div class="w-full h-[72px] bg-[#0b1117] border border-slate-800 flex items-end justify-center p-1">
                 <div style="height:${hPx}px" class="w-full ${barCls}"></div>
               </div>
-              <span class="text-[9px] font-mono text-slate-400">${b.label}</span>
+              <span class="text-[10px] font-mono text-slate-400">${b.label}</span>
             </div>`;
         }).join('');
 
@@ -2589,8 +2760,8 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
               <div class="text-[10px] font-mono text-slate-400">${c.count}回プレー</div>
             </div>
             <div class="flex items-center gap-3 shrink-0 font-mono text-right">
-              <div><div class="text-[9px] text-slate-500">AVG</div><div class="text-xs font-bold text-slate-200">${c.avg.toFixed(1)}</div></div>
-              <div><div class="text-[9px] text-emerald-400/80">BEST</div><div class="text-xs font-black text-emerald-300">${c.best}</div></div>
+              <div><div class="text-[10px] text-slate-500">AVG</div><div class="text-xs font-bold text-slate-200">${c.avg.toFixed(1)}</div></div>
+              <div><div class="text-[10px] text-emerald-400/80">BEST</div><div class="text-xs font-black text-emerald-300">${c.best}</div></div>
             </div>
           </div>`).join('');
       }
@@ -2609,14 +2780,14 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         document.getElementById('tab-map').className = isMap ? activeTabCls : inactiveTabCls;
 
         const isStandalone = isMap || isAnalysis;
-        document.getElementById('header-title').textContent = isMap ? '都道府県制覇マップ' : (isAnalysis ? 'スコア分析' : 'ゴルフスコア管理');
-        document.getElementById('home-kpi-section').classList.toggle('hidden', isStandalone);
-        document.getElementById('draft-memo-bar').classList.toggle('hidden', isStandalone);
-        document.getElementById('chart-card').classList.toggle('hidden', isStandalone || rounds.length < 2);
+        document.getElementById('header-title').textContent = isMap ? '都道府県制覇マップ' : (isAnalysis ? 'スコア分析' : (isComp ? '同伴者' : 'ゴルフスコア管理'));
+        document.getElementById('home-kpi-section').classList.toggle('hidden', !isRounds);
+        document.getElementById('draft-memo-bar').classList.toggle('hidden', !isRounds);
+        document.getElementById('chart-card').classList.toggle('hidden', !isRounds || rounds.length < 2);
         document.getElementById('home-list-section').classList.toggle('hidden', isStandalone);
         document.getElementById('map-section').classList.toggle('hidden', !isMap);
         document.getElementById('analysis-section').classList.toggle('hidden', !isAnalysis);
-        if (!isStandalone) updateDraftMemoBar();
+        if (isRounds) updateDraftMemoBar();
 
         if (isMap) {
           renderMapView();
@@ -2933,10 +3104,26 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           });
         });
 
+        map.forEach(list => {
+          list.sort((a, b) => comparePlayDateDesc(a.playDate, b.playDate));
+        });
+
         const entries = [...map.entries()].sort((a, b) => {
+          if (companionSort === 'recent') {
+            const d = comparePlayDateDesc(a[1][0].playDate, b[1][0].playDate);
+            if (d !== 0) return d;
+            return b[1].length - a[1].length;
+          }
           if (b[1].length !== a[1].length) return b[1].length - a[1].length;
           return comparePlayDateDesc(a[1][0].playDate, b[1][0].playDate);
         });
+
+        const sortCountBtn = document.getElementById('btn-comp-sort-count');
+        const sortRecentBtn = document.getElementById('btn-comp-sort-recent');
+        const activeSortCls = 'px-2.5 py-1 text-[11px] font-bold border transition bg-emerald-500 text-[#04110b] border-emerald-400';
+        const inactiveSortCls = 'px-2.5 py-1 text-[11px] font-bold border transition bg-[#0f161e] text-slate-300 border-slate-700 hover:bg-slate-800';
+        if (sortCountBtn) sortCountBtn.className = companionSort === 'count' ? activeSortCls : inactiveSortCls;
+        if (sortRecentBtn) sortRecentBtn.className = companionSort === 'recent' ? activeSortCls : inactiveSortCls;
 
         const rawQuery = (companionSearchQuery || '').trim();
         const normQuery = rawQuery.toLowerCase().replace(/[\s\u3000]+/g, '');
@@ -2986,7 +3173,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
             : 'w-10 h-10 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-extrabold text-sm flex items-center justify-center shrink-0 relative hover:bg-emerald-500/25 transition';
           avatarBtn.innerHTML = photoUrl
             ? `<img src="${photoUrl}" alt="${escapeHtml(name)}" class="w-full h-full object-cover" />`
-            : `${escapeHtml(name.slice(0, 1))}<span class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-[#080c10] border-t border-l border-emerald-500/40 text-[9px] leading-none flex items-center justify-center text-emerald-300 font-mono">＋</span>`;
+            : `${escapeHtml(name.slice(0, 1))}<span class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-[#080c10] border-t border-l border-emerald-500/40 text-[10px] leading-none flex items-center justify-center text-emerald-300 font-mono">＋</span>`;
           avatarBtn.addEventListener('click', () => triggerCompanionPhotoPicker(name));
 
           const toggleBtn = document.createElement('button');
@@ -3068,7 +3255,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
                     ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 font-bold'
                     : 'bg-[#151f2b] text-slate-300 border border-slate-700';
                 const scoreStr = m.totalScore !== null && m.totalScore !== undefined ? ` ${m.totalScore}` : '';
-                return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] ${badgeCls}">${escapeHtml(m.name)}${scoreStr}</span>`;
+                return `<span class="inline-flex items-center px-2 py-0.5 text-[11px] ${badgeCls}">${escapeHtml(m.name)}${scoreStr}</span>`;
               }).join('');
               row.innerHTML = `
                 <div class="flex items-center justify-between gap-2">
@@ -3190,27 +3377,25 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           const condBadges = [];
           if (wOpt) {
             const tStr = typeof round.tempC === 'number' && Number.isFinite(round.tempC) ? ` ${round.tempC}℃` : '';
-            condBadges.push(`<span class="px-1 py-px text-[9px] font-bold border ${wOpt.badgeClass}">${wOpt.icon} ${wOpt.label}${tStr}</span>`);
+            condBadges.push(`<span class="px-1 py-px text-[10px] font-bold border ${wOpt.badgeClass}">${wOpt.icon} ${wOpt.label}${tStr}</span>`);
           }
           if (windOpt) {
-            condBadges.push(`<span class="px-1 py-px text-[9px] font-bold border ${windOpt.badgeClass}">風:${windOpt.short}</span>`);
+            condBadges.push(`<span class="px-1 py-px text-[10px] font-bold border ${windOpt.badgeClass}">風:${windOpt.short}</span>`);
           }
           btn.innerHTML = `
-            <div class="min-w-0">
-              <div class="font-bold text-sm text-slate-100 truncate">${escapeHtml(round.courseName)}</div>
-              <div class="text-xs font-mono text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 text-[11px] font-mono text-slate-400">
                 <span>${escapeHtml(round.playDate)}</span>
-                <span>•</span>
-                <span>${escapeHtml(round.playerName)}</span>
-                ${totalPutts !== null ? `<span>• ${totalPutts}P</span>` : ''}
+                ${totalPutts !== null ? `<span class="text-slate-600">/</span><span class="text-slate-300 font-semibold">${totalPutts}P</span>` : ''}
                 ${condBadges.join('')}
-                ${round.roundMemo && round.roundMemo.trim() ? '<span class="px-1 py-px text-[9px] font-bold bg-amber-500/15 border border-amber-500/40 text-amber-300">MEMO</span>' : ''}
+                ${round.roundMemo && round.roundMemo.trim() ? '<span class="px-1 py-px text-[10px] font-bold bg-amber-500/15 border border-amber-500/40 text-amber-300">MEMO</span>' : ''}
               </div>
-              ${compNames.length > 0 ? `<div class="text-[11px] text-emerald-400/90 mt-1 flex items-center gap-1.5 flex-wrap"><span class="text-slate-500 text-[10px]">同伴</span>${compNames.map(n => `<span class="inline-flex items-center gap-1">${companionPhotoImgHtml(n, 'w-4 h-4 object-cover border border-emerald-500/45 shrink-0')}<span>${escapeHtml(n)}</span></span>`).join('<span class="text-slate-600">·</span>')}</div>` : ''}
+              <div class="font-extrabold text-[15px] text-slate-100 truncate mt-0.5 leading-snug">${escapeHtml(round.courseName)}</div>
+              ${compNames.length > 0 ? `<div class="text-[11px] text-emerald-300/90 mt-1.5 flex items-center gap-1.5 flex-wrap"><span class="text-slate-400 text-[10px] font-mono">同伴</span>${compNames.map(n => `<span class="inline-flex items-center gap-1">${companionPhotoImgHtml(n, 'w-4 h-4 object-cover border border-emerald-500/45 shrink-0')}<span>${escapeHtml(n)}</span></span>`).join('<span class="text-slate-600">·</span>')}</div>` : ''}
             </div>
-            <div class="text-right shrink-0">
-              <div class="text-2xl font-black text-white leading-none">${totalScore}</div>
-              <div class="text-xs font-semibold mt-1 ${diffClass}">${diffText}</div>
+            <div class="text-right shrink-0 pl-2 border-l border-slate-800/90 min-w-[54px]">
+              <div class="text-2xl font-black text-white leading-none font-mono">${totalScore}</div>
+              <div class="text-xs font-mono font-bold mt-1 ${diffClass}">${diffText}</div>
             </div>
           `;
           btn.addEventListener('click', () => renderDetail(round.id));
@@ -3221,6 +3406,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
       function jumpToCompanion(name) {
         const target = (name || '').trim();
         if (!target) return;
+        shouldRestoreHomeScroll = false;
         homeTab = 'companions';
         companionSearchQuery = '';
         const inp = document.getElementById('companion-search-input');
@@ -3242,6 +3428,11 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         const round = rounds.find(r => r.id === roundId);
         if (!round) return renderHome();
 
+        const enteringFromHome = activeRoundId === null;
+        if (enteringFromHome) {
+          savedHomeScrollY = window.scrollY || window.pageYOffset || 0;
+          shouldRestoreHomeScroll = true;
+        }
         if (activeRoundId !== roundId && window.history && window.history.pushState) {
           try {
             if (!window.history.state || window.history.state.view !== 'detail') {
@@ -3260,6 +3451,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         document.getElementById('btn-export').classList.add('hidden');
         document.getElementById('btn-import-json').classList.add('hidden');
         document.getElementById('header-title').textContent = round.courseName;
+        if (enteringFromHome) window.scrollTo(0, 0);
 
         const { totalScore, totalPar, totalPutts } = roundTotals(round);
         const diff = totalScore - totalPar;
@@ -3331,6 +3523,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
                 ${companionPhotoImgHtml(c.name, 'w-5 h-5 object-cover border border-emerald-500/50 shrink-0')}
                 <span class="font-semibold">${escapeHtml(c.name)}</span>
                 ${c.totalScore !== null && c.totalScore !== undefined ? `<span class="text-emerald-400 font-extrabold font-mono">${c.totalScore}</span>` : ''}
+                <span class="text-slate-400 text-[11px] leading-none">›</span>
               </button>
               <button type="button" class="comp-remove-btn px-2 py-1 border-l border-slate-700/80 text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 font-bold leading-none transition" aria-label="削除">×</button>
             `;
@@ -3435,12 +3628,19 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
             const bunkerTag = hole.bunker > 0 ? `<span class="text-amber-300 font-bold">バンカー${hole.bunker}</span>` : '';
             const microTags = [fwTag, girTag, obTag, penaTag, bunkerTag].filter(Boolean).join(' ');
 
-            const clubStr = hole.teeClub && hole.approachClub
-              ? `${escapeHtml(hole.teeClub)}→${escapeHtml(hole.approachClub)}`
+            const approachPart = hole.approachClub && hole.approachDist
+              ? `${escapeHtml(hole.approachClub)}(${escapeHtml(hole.approachDist)})`
+              : hole.approachClub
+                ? escapeHtml(hole.approachClub)
+                : hole.approachDist
+                  ? escapeHtml(hole.approachDist)
+                  : '';
+            const clubStr = hole.teeClub && approachPart
+              ? `${escapeHtml(hole.teeClub)}→${approachPart}`
               : hole.teeClub
                 ? escapeHtml(hole.teeClub)
-                : hole.approachClub
-                  ? `→${escapeHtml(hole.approachClub)}`
+                : approachPart
+                  ? `→${approachPart}`
                   : '';
             const memoTag = hole.memo && hole.memo.trim()
               ? '<span class="px-1 bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold">MEMO</span>'
@@ -3456,8 +3656,8 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
                     <span class="score-badge ${badgeClassFor(hole.strokes, hole.par)}">${hole.strokes}</span>
                     <span class="text-[10px] ${hole.putts !== null && hole.putts !== undefined ? 'text-slate-300 font-semibold' : 'text-slate-600'}">${puttLabel}</span>
                   </div>
-                  ${microTags ? `<div class="text-[9px] leading-tight mt-0.5 flex items-center gap-1 flex-wrap justify-center">${microTags}</div>` : ''}
-                  ${clubMemoLine ? `<div class="text-[9px] leading-tight mt-0.5 flex items-center gap-1 flex-wrap justify-center">${clubMemoLine}</div>` : ''}
+                  ${microTags ? `<div class="text-[10px] leading-tight mt-0.5 flex items-center gap-1 flex-wrap justify-center">${microTags}</div>` : ''}
+                  ${clubMemoLine ? `<div class="text-[10px] leading-tight mt-0.5 flex items-center gap-1 flex-wrap justify-center">${clubMemoLine}</div>` : ''}
                 </div>
               </td>
               ${compCells}
@@ -3751,7 +3951,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         });
 
         document.getElementById('putt-tee-selected').textContent = hole.teeClub || '-';
-        document.getElementById('putt-approach-selected').textContent = hole.approachClub || '-';
+        document.getElementById('putt-approach-selected').textContent = formatApproachSummary(hole.approachClub || '', hole.approachDist || '');
 
         renderClubChips(document.getElementById('putt-modal-tee-clubs'), hole.teeClub || '', (val) => {
           hole.teeClub = val;
@@ -3760,6 +3960,11 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         });
         renderClubChips(document.getElementById('putt-modal-approach-clubs'), hole.approachClub || '', (val) => {
           hole.approachClub = val;
+          saveRounds();
+          renderPuttModalContent();
+        });
+        renderApproachDistChips(document.getElementById('putt-modal-approach-dist'), hole.approachDist || '', (val) => {
+          hole.approachDist = val;
           saveRounds();
           renderPuttModalContent();
         });
@@ -4033,7 +4238,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         document.getElementById('draft-active-hole-label').textContent = `${activeDraftHole}H の記録`;
         renderDraftCourseHistory();
         document.getElementById('draft-tee-selected').textContent = holeData.teeClub || '-';
-        document.getElementById('draft-approach-selected').textContent = holeData.approachClub || '-';
+        document.getElementById('draft-approach-selected').textContent = formatApproachSummary(holeData.approachClub || '', holeData.approachDist || '');
 
         renderClubChips(document.getElementById('draft-tee-clubs'), holeData.teeClub || '', (val) => {
           holeData.teeClub = val;
@@ -4043,6 +4248,12 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         });
         renderClubChips(document.getElementById('draft-approach-clubs'), holeData.approachClub || '', (val) => {
           holeData.approachClub = val;
+          saveDraftMemo();
+          renderDraftMemoModal();
+          updateDraftMemoBar();
+        });
+        renderApproachDistChips(document.getElementById('draft-approach-dist'), holeData.approachDist || '', (val) => {
+          holeData.approachDist = val;
           saveDraftMemo();
           renderDraftMemoModal();
           updateDraftMemoBar();
@@ -4091,6 +4302,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
               strokes: Number(h.strokes ?? h.score) || 0,
               teeClub: (h.teeClub || '').trim(),
               approachClub: (h.approachClub || '').trim(),
+              approachDist: (h.approachDist || '').trim(),
               fairway: h.fairway || null,
               ob: typeof h.ob === 'number' && Number.isFinite(h.ob) ? h.ob : null,
               penalty: typeof h.penalty === 'number' && Number.isFinite(h.penalty) ? h.penalty : null,
@@ -4113,7 +4325,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         header.className = 'flex items-center justify-between gap-2';
         header.innerHTML = `
           <span class="text-[10px] font-mono font-bold text-cyan-300 tracking-wider">このコースの過去 ${activeDraftHole}H（${matchedRounds.length}R）</span>
-          <span class="text-[9px] text-slate-500">クラブタップで引用</span>
+          <span class="text-[10px] text-slate-500">クラブタップで引用</span>
         `;
         box.appendChild(header);
 
@@ -4132,20 +4344,26 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           dateSpan.textContent = rec.halfName ? `${dk} ${rec.halfName}` : dk;
           left.appendChild(dateSpan);
 
-          if (rec.teeClub) {
+          if (rec.teeClub || rec.approachClub || rec.approachDist) {
             const clubBtn = document.createElement('button');
             clubBtn.type = 'button';
             clubBtn.className = 'px-1.5 py-0.5 text-[10px] font-mono font-extrabold bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/50 text-cyan-200 transition';
-            clubBtn.textContent = rec.approachClub ? `${rec.teeClub}→${rec.approachClub}` : rec.teeClub;
-            clubBtn.title = 'タップして今日のクラブにセット';
+            const appStr = rec.approachClub && rec.approachDist
+              ? `${rec.approachClub}(${rec.approachDist})`
+              : (rec.approachClub || rec.approachDist || '');
+            clubBtn.textContent = rec.teeClub && appStr
+              ? `${rec.teeClub}→${appStr}`
+              : (rec.teeClub || `→${appStr}`);
+            clubBtn.title = 'タップして今日のクラブ・距離にセット';
             clubBtn.addEventListener('click', () => {
               const holeData = getDraftHole(activeDraftHole);
-              holeData.teeClub = rec.teeClub;
+              if (rec.teeClub) holeData.teeClub = rec.teeClub;
               if (rec.approachClub && !holeData.approachClub) holeData.approachClub = rec.approachClub;
+              if (rec.approachDist && !holeData.approachDist) holeData.approachDist = rec.approachDist;
               saveDraftMemo();
               renderDraftMemoModal();
               updateDraftMemoBar();
-              showToast(`${activeDraftHole}Hのティーショットに ${rec.teeClub} をセットしました`);
+              showToast(`${activeDraftHole}Hに過去のクラブ記録を引用しました`);
             });
             left.appendChild(clubBtn);
           } else {
@@ -4770,7 +4988,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
 
           const row = document.createElement('button');
           row.type = 'button';
-          row.className = `w-full px-3.5 py-2.5 rounded-xl border transition flex items-center justify-between ${
+          row.className = `w-full px-3.5 py-2.5 border transition flex items-center justify-between ${
             isMe
               ? 'border-emerald-400 bg-emerald-500/20'
               : isChecked
@@ -4779,7 +4997,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           }`;
           row.innerHTML = `
             <div class="flex items-center gap-2.5 min-w-0">
-              <span class="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold shrink-0 ${
+              <span class="w-5 h-5 flex items-center justify-center text-xs font-bold shrink-0 ${
                 isMe
                   ? 'bg-emerald-500 text-[#04110b]'
                   : isChecked
@@ -5027,8 +5245,8 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           if (item.putts !== undefined && item.putts !== null) target.putts = Number(item.putts);
           if (item.fairway !== undefined) target.fairway = item.fairway;
           if (typeof item.gir === 'boolean') target.gir = item.gir;
-          if (typeof item.ob === 'number') target.ob = item.ob;
-          if (typeof item.penalty === 'number') target.penalty = item.penalty;
+          if (typeof item.ob === 'number' && typeof target.ob !== 'number') target.ob = item.ob;
+          if (typeof item.penalty === 'number' && typeof target.penalty !== 'number') target.penalty = item.penalty;
           if (typeof item.bunker === 'number') target.bunker = item.bunker;
           updated++;
         });
@@ -5698,21 +5916,82 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         });
       })();
 
-      document.getElementById('btn-export').addEventListener('click', () => {
-        const hasPhotos = Object.keys(companionPhotos).length > 0;
-        const payload = hasPhotos
-          ? { format: 'golf_score_backup_v2', rounds, companionPhotos }
-          : rounds;
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      // Companion sort toggle, rename modal, and Analysis section-jump listeners
+      document.getElementById('btn-comp-sort-count').addEventListener('click', () => {
+        if (companionSort === 'count') return;
+        companionSort = 'count';
+        renderCompanionsList();
+      });
+      document.getElementById('btn-comp-sort-recent').addEventListener('click', () => {
+        if (companionSort === 'recent') return;
+        companionSort = 'recent';
+        renderCompanionsList();
+      });
+      document.getElementById('btn-close-rename-companion').addEventListener('click', closeRenameCompanionModal);
+      document.getElementById('btn-cancel-rename-companion').addEventListener('click', closeRenameCompanionModal);
+      document.getElementById('btn-confirm-rename-companion').addEventListener('click', applyRenameCompanionGlobal);
+      document.getElementById('rename-companion-input').addEventListener('input', updateRenameCompanionWarning);
+      document.getElementById('rename-companion-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          applyRenameCompanionGlobal();
+        }
+      });
+      document.querySelectorAll('#analysis-jump-bar [data-analysis-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.analysisJump;
+          const targetEl = targetId ? document.getElementById(targetId) : null;
+          if (!targetEl) return;
+          const headerEl = document.querySelector('header');
+          const stickyEl = document.getElementById('analysis-sticky-header');
+          const offset = (headerEl ? headerEl.offsetHeight : 56) + (stickyEl ? stickyEl.offsetHeight : 84) + 10;
+          const top = targetEl.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0) - offset;
+          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        });
+      });
+
+      document.getElementById('btn-export').addEventListener('click', async () => {
+        const payload = {
+          format: 'golf_score_backup_v3',
+          exportedAt: new Date().toISOString(),
+          rounds,
+          companionPhotos,
+          clubBag,
+          coursePrefMap,
+          defaultPlayer: loadDefaultPlayerName()
+        };
+        const fileName = `golf_scores_${new Date().toISOString().slice(0, 10)}.json`;
+        const jsonStr = JSON.stringify(payload, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+
+        if (typeof File !== 'undefined' && navigator.share && navigator.canShare) {
+          try {
+            const file = new File([blob], fileName, { type: 'application/json' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: 'ゴルフスコア管理 バックアップ',
+                text: fileName
+              });
+              clearBackupDirty();
+              showToast('バックアップ（v3）を共有・保存しました');
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `golf_scores_${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = fileName;
         document.body.appendChild(a);
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        showToast(hasPhotos ? 'JSONバックアップ（同伴者写真含む）を出力しました' : 'JSONバックアップを出力しました');
+        clearBackupDirty();
+        showToast('JSONバックアップ（v3・全設定含む）を出力しました');
       });
 
       document.getElementById('btn-import-json').addEventListener('click', () => {
@@ -5735,9 +6014,12 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
               applyUniversalJsonPayload(text, { stayHome: true });
               return;
             }
-            const isBackupV2 = data && !Array.isArray(data) && Array.isArray(data.rounds);
-            const incomingRounds = isBackupV2 ? data.rounds : data;
-            const incomingPhotos = isBackupV2 && data.companionPhotos && typeof data.companionPhotos === 'object' ? data.companionPhotos : null;
+            const isBackupObj = data && !Array.isArray(data) && Array.isArray(data.rounds);
+            const incomingRounds = isBackupObj ? data.rounds : data;
+            const incomingPhotos = isBackupObj && data.companionPhotos && typeof data.companionPhotos === 'object' ? data.companionPhotos : null;
+            const incomingClubBag = isBackupObj && Array.isArray(data.clubBag) && data.clubBag.length > 0 ? data.clubBag.filter(c => typeof c === 'string' && c.trim()) : null;
+            const incomingPrefMap = isBackupObj && data.coursePrefMap && typeof data.coursePrefMap === 'object' && !Array.isArray(data.coursePrefMap) ? data.coursePrefMap : null;
+            const incomingDefaultPlayer = isBackupObj && typeof data.defaultPlayer === 'string' && data.defaultPlayer.trim() ? data.defaultPlayer.trim() : '';
             if (!Array.isArray(incomingRounds)) throw new Error();
             if (rounds.length > 0 && confirm(`既存データ（${rounds.length}件）に今回の${incomingRounds.length}件を追加マージしますか？\n（OK＝追加マージ / キャンセル＝全置換で復元）`)) {
               const existingIds = new Set(rounds.map(r => r.id));
@@ -5758,7 +6040,17 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
                 });
                 saveCompanionPhotos();
               }
+              if (incomingPrefMap) {
+                Object.entries(incomingPrefMap).forEach(([k, v]) => {
+                  if (typeof v === 'string' && !coursePrefMap[k]) coursePrefMap[k] = v;
+                });
+                saveCoursePrefMap(coursePrefMap);
+              }
+              if (incomingDefaultPlayer && !loadDefaultPlayerName()) {
+                saveDefaultPlayerName(incomingDefaultPlayer);
+              }
               saveRounds();
+              clearBackupDirty();
               renderHome();
               showToast(`${added}件を追加マージしました（合計${rounds.length}件）`);
             } else {
@@ -5767,7 +6059,19 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
                 companionPhotos = { ...incomingPhotos };
                 saveCompanionPhotos();
               }
+              if (incomingClubBag) {
+                clubBag = [...incomingClubBag];
+                saveClubBag(clubBag);
+              }
+              if (incomingPrefMap) {
+                coursePrefMap = { ...incomingPrefMap };
+                saveCoursePrefMap(coursePrefMap);
+              }
+              if (incomingDefaultPlayer) {
+                saveDefaultPlayerName(incomingDefaultPlayer);
+              }
               saveRounds();
+              clearBackupDirty();
               renderHome();
               showToast(`${incomingRounds.length}件のラウンドを復元しました`);
             }
@@ -5781,6 +6085,10 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
 
       // Init
       if (window.lucide) lucide.createIcons();
+      updateBackupDirtyDot();
+      if (navigator.storage && typeof navigator.storage.persist === 'function') {
+        navigator.storage.persist().catch(() => {});
+      }
       renderHome();
       try {
         const params = new URLSearchParams(window.location.search);
