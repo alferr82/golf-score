@@ -225,6 +225,15 @@
         <div class="relative h-44 w-full">
           <canvas id="score-chart"></canvas>
         </div>
+        <div class="mt-2 pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[10px] font-mono text-slate-400">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+            <span><span class="text-emerald-400">■</span> 易(★1-2)</span>
+            <span><span class="text-sky-400">■</span> 普(★3)</span>
+            <span><span class="text-rose-400">■</span> 難(★4-5)</span>
+            <span><span class="text-slate-400">■</span> 未設定</span>
+          </div>
+          <span class="text-slate-500">赤帯=難コース</span>
+        </div>
       </section>
 
       <!-- List Section -->
@@ -318,6 +327,7 @@
             <span id="analysis-target-count" class="text-[10px] font-mono text-slate-400 shrink-0">0R</span>
           </div>
           <div id="analysis-jump-bar" class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <button type="button" data-analysis-jump="analysis-score-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-emerald-300 border border-slate-700 transition">スコア</button>
             <button type="button" data-analysis-jump="analysis-blowup-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-rose-300 border border-slate-700 transition">大叩き</button>
             <button type="button" data-analysis-jump="analysis-fw-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-emerald-300 border border-slate-700 transition">FW</button>
             <button type="button" data-analysis-jump="analysis-club-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-sky-300 border border-slate-700 transition">クラブ</button>
@@ -336,6 +346,43 @@
 
         <!-- Analysis Cards Container -->
         <div id="analysis-content" class="space-y-3.5">
+          <!-- 0. Score Trend with Course Difficulty -->
+          <div id="analysis-score-card" class="bg-[#0f161e] border border-slate-800 border-t-2 border-t-emerald-500 p-3.5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[10px] font-mono tracking-wider text-emerald-400 font-bold">SCORE TREND × DIFFICULTY</div>
+                <h2 class="text-xs font-extrabold text-slate-100 mt-0.5">総スコア推移（コース難易度連動）</h2>
+              </div>
+              <span id="an-score-range-badge" class="text-[10px] font-mono px-1.5 py-0.5 bg-slate-900 border border-slate-800 text-slate-300 shrink-0">-</span>
+            </div>
+            <div id="an-score-kpis" class="grid grid-cols-3 gap-px bg-slate-800 border border-slate-800 text-center">
+              <div class="bg-[#0b1117] py-2 px-1">
+                <div class="text-[10px] text-slate-400 tracking-wider">期間平均</div>
+                <div id="an-score-avg" class="text-lg font-black font-mono text-white leading-tight mt-0.5">-</div>
+              </div>
+              <div class="bg-[#0b1117] py-2 px-1">
+                <div class="text-[10px] text-emerald-300 tracking-wider">ベスト</div>
+                <div id="an-score-best" class="text-lg font-black font-mono text-emerald-400 leading-tight mt-0.5">-</div>
+              </div>
+              <div class="bg-[#0b1117] py-2 px-1">
+                <div class="text-[10px] text-rose-300 tracking-wider">難コース平均</div>
+                <div id="an-score-hard" class="text-lg font-black font-mono text-rose-300 leading-tight mt-0.5">-</div>
+              </div>
+            </div>
+            <div class="relative h-44 w-full bg-[#0b1117] border border-slate-800/80 p-1.5">
+              <canvas id="an-score-chart"></canvas>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[10px] font-mono text-slate-400">
+              <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                <span><span class="text-emerald-400">■</span> 易(★1-2)</span>
+                <span><span class="text-sky-400">■</span> 普(★3)</span>
+                <span><span class="text-rose-400">■</span> 難(★4-5)</span>
+                <span><span class="text-slate-400">■</span> 未設定</span>
+              </div>
+              <span class="text-slate-500">破線=平均 / 赤帯=難コース</span>
+            </div>
+          </div>
+
           <!-- 1. Blow-up (+4+) Cause Drilldown -->
           <div id="analysis-blowup-card" class="bg-[#0f161e] border border-slate-800 border-t-2 border-t-rose-500 p-3.5 space-y-3">
             <div class="flex items-center justify-between gap-2">
@@ -2391,6 +2438,62 @@
         return courseMetaMap[key] || null;
       }
 
+      function getDifficultyDotColor(level) {
+        if (typeof level !== 'number' || !Number.isFinite(level)) return '#94a3b8';
+        if (level <= 2) return '#34d399';
+        if (level === 3) return '#38bdf8';
+        return '#fb7185';
+      }
+
+      function getDifficultyBadgeHtml(level, prefix = '★') {
+        if (typeof level !== 'number' || !Number.isFinite(level)) return '';
+        const cls = level <= 2
+          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+          : (level === 3
+            ? 'bg-sky-500/15 border-sky-500/40 text-sky-300'
+            : 'bg-rose-500/15 border-rose-500/40 text-rose-300');
+        return `<span class="px-1 py-px text-[10px] font-bold font-mono border ${cls}">${prefix}${level}</span>`;
+      }
+
+      function formatCourseMetaTooltip(cm) {
+        if (!cm) return '難易度: 未設定';
+        const parts = [];
+        if (cm.difficulty) parts.push(`コース★${cm.difficulty}`);
+        if (cm.greenDiff) parts.push(`グリーン★${cm.greenDiff}`);
+        if (cm.fwWidth) {
+          const fwMap = { narrow: 'FW狭', normal: 'FW普', wide: 'FW広' };
+          if (fwMap[cm.fwWidth]) parts.push(fwMap[cm.fwWidth]);
+        }
+        if (cm.courseRate) parts.push(`CR ${Number(cm.courseRate).toFixed(1)}`);
+        return parts.length > 0 ? parts.join(' / ') : '難易度: 未設定';
+      }
+
+      const hardCourseBandPlugin = {
+        id: 'hardCourseBandPlugin',
+        beforeDatasetsDraw(chart, _args, pluginOptions) {
+          const indices = pluginOptions && Array.isArray(pluginOptions.indices) ? pluginOptions.indices : [];
+          if (indices.length === 0) return;
+          const { ctx, chartArea, scales } = chart;
+          const xScale = scales && scales.x;
+          if (!chartArea || !xScale) return;
+          const count = xScale.ticks ? xScale.ticks.length : 0;
+          const step = count > 1 ? (xScale.getPixelForValue(1) - xScale.getPixelForValue(0)) : (chartArea.right - chartArea.left) * 0.25;
+          const bandW = Math.max(10, Math.min(28, Math.abs(step) * 0.65));
+          ctx.save();
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.11)';
+          indices.forEach(idx => {
+            const cx = xScale.getPixelForValue(idx);
+            if (!Number.isFinite(cx)) return;
+            const left = Math.max(chartArea.left, cx - bandW / 2);
+            const right = Math.min(chartArea.right, cx + bandW / 2);
+            if (right > left) {
+              ctx.fillRect(left, chartArea.top, right - left, chartArea.bottom - chartArea.top);
+            }
+          });
+          ctx.restore();
+        }
+      };
+
       function setCourseMeta(courseName, meta) {
         const key = normalizeCourseKey(courseName);
         if (!key || key === 'unnamed') return;
@@ -2649,6 +2752,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
       let editingHoleIndex = null;
       let lastParsed = null;
       let scoreChart = null;
+      let analysisScoreChart = null;
       let toastTimer = null;
 
       function loadRounds() {
@@ -2826,6 +2930,19 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           svg += `<line x1="${padL}" y1="${ry}" x2="${W - padR}" y2="${ry}" stroke="#10b981" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3,3" />`;
           svg += `<text x="${W - padR}" y="${(Number(ry) - 3).toFixed(1)}" text-anchor="end" fill="#34d399" font-size="8" font-family="monospace">${opts.refLabel || opts.refLine}</text>`;
         }
+        const hlIndices = (opts && Array.isArray(opts.highlightIndices)) ? opts.highlightIndices : [];
+        if (hlIndices.length > 0 && n > 0) {
+          const step = n > 1 ? (plotW / (n - 1)) : plotW * 0.25;
+          const bw = Math.max(6, Math.min(18, step * 0.65));
+          hlIndices.forEach(idx => {
+            const cx = xAt(idx);
+            const left = Math.max(padL, cx - bw / 2);
+            const right = Math.min(W - padR, cx + bw / 2);
+            if (right > left) {
+              svg += `<rect x="${left.toFixed(1)}" y="${padT}" width="${(right - left).toFixed(1)}" height="${plotH}" fill="rgba(244,63,94,0.13)" />`;
+            }
+          });
+        }
         seriesList.forEach(s => {
           const pts = [];
           s.values.forEach((v, i) => {
@@ -2837,7 +2954,11 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           }
           s.values.forEach((v, i) => {
             if (typeof v === 'number' && Number.isFinite(v)) {
-              svg += `<rect x="${(xAt(i) - 2).toFixed(1)}" y="${(yAt(v) - 2).toFixed(1)}" width="4" height="4" fill="${s.color}" />`;
+              const pCol = (Array.isArray(s.pointColors) && s.pointColors[i]) ? s.pointColors[i] : s.color;
+              const pSize = Array.isArray(s.pointColors) ? 5 : 4;
+              const half = pSize / 2;
+              const tip = (Array.isArray(s.tooltips) && s.tooltips[i]) ? `<title>${escapeHtml(s.tooltips[i])}</title>` : '';
+              svg += `<rect x="${(xAt(i) - half).toFixed(1)}" y="${(yAt(v) - half).toFixed(1)}" width="${pSize}" height="${pSize}" fill="${pCol}" stroke="#080c10" stroke-width="0.8">${tip}</rect>`;
             }
           });
         });
@@ -2872,6 +2993,108 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
 
         // Chronological order (oldest -> newest) for charts
         const chrono = [...targetRounds].reverse();
+
+        // 0. Score Trend with Course Difficulty
+        const anScores = chrono.map(r => roundTotals(r).totalScore);
+        const anLabels = chrono.map(r => {
+          const dk = normalizeDateKey(r.playDate);
+          return dk ? dk.slice(5) : '?';
+        });
+        const anAvgScore = anScores.length > 0 ? anScores.reduce((a, b) => a + b, 0) / anScores.length : null;
+        const anBestScore = anScores.length > 0 ? Math.min(...anScores) : null;
+        const anHardScores = [];
+        const anPointColors = [];
+        const anHardIndices = [];
+        chrono.forEach((r, idx) => {
+          const cm = getCourseMeta(r.courseName);
+          const d = cm ? cm.difficulty : null;
+          anPointColors.push(getDifficultyDotColor(d));
+          if (d && d >= 4) {
+            anHardIndices.push(idx);
+            anHardScores.push(anScores[idx]);
+          }
+        });
+        const periodLabelMap = { '5': '直近5R', '12': '直近12R', 'year': '今年', 'all': '全期間' };
+        document.getElementById('an-score-range-badge').textContent = `${periodLabelMap[analysisPeriod] || ''} (${chrono.length}R)`;
+        document.getElementById('an-score-avg').textContent = anAvgScore !== null ? anAvgScore.toFixed(1) : '-';
+        document.getElementById('an-score-best').textContent = anBestScore !== null ? String(anBestScore) : '-';
+        document.getElementById('an-score-hard').textContent = anHardScores.length > 0
+          ? `${(anHardScores.reduce((a, b) => a + b, 0) / anHardScores.length).toFixed(1)}`
+          : '-';
+
+        const anScoreCanvas = document.getElementById('an-score-chart');
+        if (anScoreCanvas && window.Chart) {
+          if (analysisScoreChart) analysisScoreChart.destroy();
+          const minAnY = Math.floor((Math.min(...anScores) - 5) / 5) * 5;
+          const maxAnY = Math.ceil((Math.max(...anScores) + 5) / 5) * 5;
+          const avgAnLine = anScores.map(() => Number(anAvgScore.toFixed(1)));
+          analysisScoreChart = new Chart(anScoreCanvas.getContext('2d'), {
+            type: 'line',
+            plugins: [hardCourseBandPlugin],
+            data: {
+              labels: anLabels,
+              datasets: [
+                {
+                  label: '総スコア',
+                  data: anScores,
+                  borderColor: '#10b981',
+                  backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                  fill: true,
+                  tension: 0.25,
+                  borderWidth: 2,
+                  pointRadius: chrono.length > 20 ? 3.5 : 4.5,
+                  pointHoverRadius: 6,
+                  pointBackgroundColor: anPointColors,
+                  pointBorderColor: '#080c10',
+                  pointBorderWidth: 1.2,
+                  pointStyle: 'rect'
+                },
+                {
+                  label: '期間平均',
+                  data: avgAnLine,
+                  borderColor: '#f59e0b',
+                  borderDash: [6, 4],
+                  borderWidth: 1.5,
+                  pointRadius: 0,
+                  fill: false
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                hardCourseBandPlugin: { indices: anHardIndices },
+                tooltip: {
+                  callbacks: {
+                    title: (items) => {
+                      const idx = items[0].dataIndex;
+                      return `${chrono[idx].playDate} ${chrono[idx].courseName}`;
+                    },
+                    afterLabel: (item) => {
+                      if (item.datasetIndex !== 0) return '';
+                      const cm = getCourseMeta(chrono[item.dataIndex].courseName);
+                      return formatCourseMetaTooltip(cm);
+                    }
+                  }
+                }
+              },
+              scales: {
+                y: {
+                  min: minAnY,
+                  max: maxAnY,
+                  ticks: { stepSize: 5, color: '#94a3b8', font: { size: 10 } },
+                  grid: { color: '#1e2a38' }
+                },
+                x: {
+                  grid: { display: false },
+                  ticks: { color: '#94a3b8', font: { size: 10 }, maxTicksLimit: 8 }
+                }
+              }
+            }
+          });
+        }
 
         // 1. Blow-up (+4+) Cause Drilldown
         document.querySelectorAll('.an-blowup-sort-btn').forEach(btn => {
@@ -3272,13 +3495,19 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
 
         // 3. Putts Analysis
         let p1 = 0, p2 = 0, p3 = 0, p4 = 0, pHoles = 0;
-        const puttSeries = [], puttLabels = [];
+        const puttSeries = [], puttLabels = [], puttPointColors = [], puttHardIndices = [], puttTooltips = [];
         chrono.forEach(r => {
           const t = roundTotals(r);
           if (t.totalPutts !== null && t.puttCount > 0) {
+            const pIdx = puttSeries.length;
             puttSeries.push(t.totalPutts);
             const dk = normalizeDateKey(r.playDate);
             puttLabels.push(dk ? dk.slice(5) : '?');
+            const cm = getCourseMeta(r.courseName);
+            const gd = cm ? cm.greenDiff : null;
+            puttPointColors.push(getDifficultyDotColor(gd));
+            if (gd && gd >= 4) puttHardIndices.push(pIdx);
+            puttTooltips.push(`${r.playDate || ''} ${r.courseName || ''} / ${t.totalPutts}P / G難:${gd ? '★' + gd : '未設定'}`);
           }
           (r.holes || []).forEach(h => {
             if (typeof h.putts === 'number' && Number.isFinite(h.putts)) {
@@ -3319,9 +3548,17 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
                 <span><span class="text-rose-400">■</span> 4P+: ${p4Pct.toFixed(1)}% (${p4})</span>
               </div>
             </div>
-            <div class="w-full bg-[#0b1117] border border-slate-800/80 p-1.5">
+            <div class="w-full bg-[#0b1117] border border-slate-800/80 p-1.5 space-y-1">
+              <div class="flex flex-wrap items-center justify-between gap-x-2 text-[10px] font-mono text-slate-400 px-1">
+                <span>パット推移（点色：グリーン難易度）</span>
+                <div class="flex items-center gap-2">
+                  <span><span class="text-emerald-400">■</span>易</span>
+                  <span><span class="text-sky-400">■</span>普</span>
+                  <span><span class="text-rose-400">■</span>難</span>
+                </div>
+              </div>
               ${puttSeries.length >= 2
-                ? buildLineChartSvg([{ color: '#a78bfa', values: puttSeries, width: 1.8 }], { refLine: 36, refLabel: '36P', labels: puttLabels, height: 100 })
+                ? buildLineChartSvg([{ color: '#a78bfa', values: puttSeries, width: 1.8, pointColors: puttPointColors, tooltips: puttTooltips }], { refLine: 36, refLabel: '36P', labels: puttLabels, height: 104, highlightIndices: puttHardIndices })
                 : '<div class="py-4 text-center text-[11px] text-slate-500">2ラウンド以上でパット推移グラフを表示します</div>'}
             </div>
             ${(() => {
@@ -4536,10 +4773,21 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         const minY = Math.floor((Math.min(...data) - 5) / 5) * 5;
         const maxY = Math.ceil((Math.max(...data) + 5) / 5) * 5;
 
+        const pointColors = chronological.map(r => {
+          const cm = getCourseMeta(r.courseName);
+          return getDifficultyDotColor(cm ? cm.difficulty : null);
+        });
+        const hardIndices = [];
+        chronological.forEach((r, idx) => {
+          const cm = getCourseMeta(r.courseName);
+          if (cm && cm.difficulty >= 4) hardIndices.push(idx);
+        });
+
         const ctx = document.getElementById('score-chart').getContext('2d');
         if (scoreChart) scoreChart.destroy();
         if (window.Chart) scoreChart = new Chart(ctx, {
           type: 'line',
+          plugins: [hardCourseBandPlugin],
           data: {
             labels,
             datasets: [
@@ -4547,12 +4795,13 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
                 label: 'スコア',
                 data,
                 borderColor: '#10b981',
-                backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                backgroundColor: 'rgba(16, 185, 129, 0.12)',
                 fill: true,
                 tension: 0.25,
-                borderWidth: 2.5,
-                pointRadius: 4,
-                pointBackgroundColor: '#34d399',
+                borderWidth: 2,
+                pointRadius: 4.5,
+                pointHoverRadius: 6,
+                pointBackgroundColor: pointColors,
                 pointBorderColor: '#080c10',
                 pointBorderWidth: 1.5,
                 pointStyle: 'rect'
@@ -4573,11 +4822,17 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
             maintainAspectRatio: false,
             plugins: {
               legend: { display: false },
+              hardCourseBandPlugin: { indices: hardIndices },
               tooltip: {
                 callbacks: {
                   title: (items) => {
                     const idx = items[0].dataIndex;
                     return `${chronological[idx].playDate} ${chronological[idx].courseName}`;
+                  },
+                  afterLabel: (item) => {
+                    if (item.datasetIndex !== 0) return '';
+                    const cm = getCourseMeta(chronological[item.dataIndex].courseName);
+                    return formatCourseMetaTooltip(cm);
                   }
                 }
               }
@@ -4620,7 +4875,12 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           btn.className = 'w-full text-left bg-[#0f161e] hover:bg-[#141e29] active:bg-[#192534] transition p-3.5 border border-slate-800 border-l-2 border-l-emerald-500 flex items-center justify-between gap-3';
           const wOpt = getWeatherOption(round.weather);
           const windOpt = getWindOption(round.wind);
+          const cm = getCourseMeta(round.courseName);
+          const diffBadge = cm && cm.difficulty
+            ? getDifficultyBadgeHtml(cm.difficulty, '★')
+            : (cm && cm.greenDiff ? getDifficultyBadgeHtml(cm.greenDiff, 'G★') : '');
           const condBadges = [];
+          if (diffBadge) condBadges.push(diffBadge);
           if (wOpt) {
             const tStr = typeof round.tempC === 'number' && Number.isFinite(round.tempC) ? ` ${round.tempC}℃` : '';
             condBadges.push(`<span class="px-1 py-px text-[10px] font-bold border ${wOpt.badgeClass}">${wOpt.icon} ${wOpt.label}${tStr}</span>`);
@@ -7667,6 +7927,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         editingCourseMetaDraft.courseRate = crRaw !== '' ? Number(crRaw) : null;
         setCourseMeta(editingCourseMetaName, editingCourseMetaDraft);
         closeCourseMetaModal();
+        renderDashboard();
         if (homeTab === 'analysis') renderAnalysisView();
         showToast(`${editingCourseMetaName} の難易度を保存しました`);
       });
@@ -7693,6 +7954,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           if (count === 0) throw new Error();
           saveCourseMetaMap(courseMetaMap);
           closeCourseMetaModal();
+          renderDashboard();
           if (homeTab === 'analysis') renderAnalysisView();
           showToast(`${count}コース分の難易度を一括登録しました`);
         } catch (_) {
