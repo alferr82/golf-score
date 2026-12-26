@@ -153,7 +153,7 @@
           </button>
           <span id="brand-icon" class="w-1.5 h-5 bg-emerald-400 shrink-0 inline-block"></span>
           <h1 id="header-title" class="font-extrabold text-sm tracking-wide text-slate-100 truncate">ゴルフスコア管理</h1>
-          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v46</span>
+          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v47</span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btn-open-settings" type="button" class="p-2 text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 transition" title="クラブ設定" aria-label="設定">
@@ -4708,7 +4708,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
               <div class="text-xs font-mono text-slate-400 mt-0.5">最終：${escapeHtml(lastDate)}</div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <span class="px-2 py-0.5 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold font-mono">${history.length}回${compeCount > 0 ? `<span class="text-amber-300 font-semibold ml-1">(コンペ${compeCount})</span>` : ''}</span>
+              <span class="px-2 py-0.5 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold font-mono">${history.length}回${compeCount > 0 ? `<span class="text-amber-300 font-semibold ml-1">(${compeCount})</span>` : ''}</span>
               <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="${isOpen ? 'M18 15l-6-6-6 6' : 'M6 9l6 6 6-6'}"/></svg>
             </div>
           `;
