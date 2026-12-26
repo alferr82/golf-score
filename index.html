@@ -6310,11 +6310,174 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         const validPlayers = Object.entries(playerHoles).filter(([, h]) => h.length > 0);
         if (validPlayers.length === 0) return null;
 
+        const verticalScores = Object.fromEntries(validPlayers);
+        const groupPlayerNames = validPlayers.map(([name]) => name);
+        const playerTotals = {};
+        validPlayers.forEach(([name, hList]) => {
+          playerTotals[name] = hList.reduce((s, h) => s + (h.strokes || 0), 0);
+        });
+
+        // Determine vertical half order (e.g., ['中', '西'] or ['OUT', 'IN'])
+        const verticalHalves = [];
+        const firstGroupHoles = validPlayers[0][1] || [];
+        firstGroupHoles.forEach(h => {
+          if (h.halfName && !verticalHalves.includes(h.halfName)) verticalHalves.push(h.halfName);
+        });
+
+        // Also parse any horizontal competition hole-by-hole table in the same HTML document!
+        const mergedScores = { ...verticalScores };
+        const normNameKey = (s) => String(s || '').replace(/[\s\u3000]+/g, '');
+        const existingNormMap = new Map();
+        Object.keys(mergedScores).forEach(n => existingNormMap.set(normNameKey(n), n));
+
+        const horizFromDoc = extractMarshalHorizontalFromDoc(doc, verticalHalves);
+        if (horizFromDoc && Object.keys(horizFromDoc.playerScores).length > 0) {
+          Object.entries(horizFromDoc.playerScores).forEach(([rawName, hList]) => {
+            const nk = normNameKey(rawName);
+            const matchedExisting = existingNormMap.get(nk);
+            if (matchedExisting) {
+              // Keep exact vertical group holes for our group, but preserve official TODAY total if available
+              if (typeof horizFromDoc.playerTotals[rawName] === 'number' && !playerTotals[matchedExisting]) {
+                playerTotals[matchedExisting] = horizFromDoc.playerTotals[rawName];
+              }
+            } else {
+              mergedScores[rawName] = hList;
+              existingNormMap.set(nk, rawName);
+              if (typeof horizFromDoc.playerTotals[rawName] === 'number') {
+                playerTotals[rawName] = horizFromDoc.playerTotals[rawName];
+              } else {
+                const validStrokes = hList.filter(h => typeof h.strokes === 'number' && h.strokes > 0);
+                playerTotals[rawName] = validStrokes.reduce((s, h) => s + h.strokes, 0);
+              }
+            }
+          });
+        }
+
         return {
           courseName,
           playDate,
-          playerScores: Object.fromEntries(validPlayers)
+          playerScores: mergedScores,
+          playerTotals,
+          groupPlayerNames
         };
+      }
+
+      // Extract horizontal hole-by-hole competition table from a parsed DOM document
+      function extractMarshalHorizontalFromDoc(doc, targetHalfOrder) {
+        const tables = Array.from(doc.querySelectorAll('table'));
+        for (const table of tables) {
+          const rows = Array.from(table.querySelectorAll('tr')).map(tr =>
+            Array.from(tr.querySelectorAll('th, td')).map(td => (td.textContent || '').trim().replace(/\s+/g, ' '))
+          ).filter(r => r.length >= 10);
+
+          const holeRowIdx = rows.findIndex(r => {
+            const s = r.join(' ');
+            return /\b1\s+2\s+3\s+4\s+5\s+6\s+7\s+8\s+9\b/.test(s);
+          });
+          if (holeRowIdx === -1) continue;
+
+          const holeRow = rows[holeRowIdx];
+          const colDefs = [];
+          let halfIdx = 0;
+          holeRow.forEach((cell, colIdx) => {
+            const m = cell.match(/^(\d{1,2})H?$/);
+            if (m) {
+              const num = parseInt(m[1], 10);
+              if (num >= 1 && num <= 18) {
+                if (colDefs.length === 9) halfIdx = 1;
+                colDefs.push({ colIdx, holeNumber: num, halfName: halfIdx === 0 ? 'OUT' : 'IN' });
+              }
+            }
+          });
+          if (colDefs.length < 9) continue;
+
+          // Detect half names from subtotal columns (e.g. "西36", "中36", "OUT 36", "IN 36")
+          const detectedHalves = ['OUT', 'IN'];
+          if (colDefs.length >= 9) {
+            const afterFirst9 = holeRow[colDefs[8].colIdx + 1] || '';
+            const h1 = extractHalfLabel(afterFirst9) || afterFirst9.replace(/\d+/g, '').trim();
+            if (h1 && h1.length <= 6 && !/^(TODAY|TOTAL|SCORE)$/i.test(h1)) detectedHalves[0] = h1;
+          }
+          if (colDefs.length >= 18) {
+            const afterSecond9 = holeRow[colDefs[17].colIdx + 1] || '';
+            const h2 = extractHalfLabel(afterSecond9) || afterSecond9.replace(/\d+/g, '').trim();
+            if (h2 && h2.length <= 6 && !/^(TODAY|TOTAL|SCORE)$/i.test(h2)) detectedHalves[1] = h2;
+          }
+          colDefs.forEach((d, idx) => {
+            d.halfName = idx < 9 ? detectedHalves[0] : detectedHalves[1];
+          });
+
+          // Detect TODAY / Total column index
+          const todayColIdx = holeRow.findIndex((c, ci) => ci > colDefs[colDefs.length - 1].colIdx && /TODAY|TOTAL|合計|GROSS/i.test(c));
+
+          // Check if halves should be swapped to align with vertical group half order (e.g. group played 中->西 while table lists 西->中)
+          const shouldSwapHalves = colDefs.length === 18
+            && Array.isArray(targetHalfOrder)
+            && targetHalfOrder.length === 2
+            && detectedHalves[0] === targetHalfOrder[1]
+            && detectedHalves[1] === targetHalfOrder[0];
+
+          // Find PAR row (next row with 3/4/5 values in those columns)
+          const parMap = {};
+          let startPlayerRow = holeRowIdx + 1;
+          const nextRow = rows[holeRowIdx + 1];
+          if (nextRow && colDefs.every(d => /^[345]$/.test(nextRow[d.colIdx] || ''))) {
+            colDefs.forEach(d => { parMap[d.colIdx] = parseInt(nextRow[d.colIdx], 10); });
+            startPlayerRow = holeRowIdx + 2;
+          } else {
+            colDefs.forEach(d => { parMap[d.colIdx] = 4; });
+          }
+
+          const playerScores = {};
+          const playerTotals = {};
+          const orderedCols = shouldSwapHalves
+            ? [...colDefs.slice(9, 18), ...colDefs.slice(0, 9)]
+            : colDefs;
+
+          for (let r = startPlayerRow; r < rows.length; r++) {
+            const cells = rows[r];
+            if (cells.length < colDefs[colDefs.length - 1].colIdx + 1) continue;
+            const firstHoleCol = colDefs[0].colIdx;
+            const nameCandidate = cells.slice(0, firstHoleCol)
+              .filter(c => c && !/^\d+T?$/i.test(c) && !/^[+-]\d+$/.test(c) && c !== 'E' && c !== 'POS' && c !== 'PLAYER' && c !== 'SCORE')
+              .join(' ').trim();
+            if (!nameCandidate || nameCandidate.includes('小計') || nameCandidate.includes('PAR') || nameCandidate.includes('凡例')) continue;
+
+            const rawVals = orderedCols.map(d => cells[d.colIdx] || '');
+            const isSymbolMode = rawVals.some(v => /[★◎○〇－ー△□■]/.test(v));
+            let validCount = 0;
+            const holes = orderedCols.map((d, idx) => {
+              const par = parMap[d.colIdx] || 4;
+              const strokes = decodeCellStrokes(rawVals[idx], par, isSymbolMode);
+              if (strokes && strokes > 0) validCount++;
+              return {
+                holeOrder: idx + 1,
+                halfName: d.halfName,
+                holeNumber: (idx % 9) + 1,
+                par,
+                strokes: (strokes && strokes > 0) ? strokes : null,
+                putts: null
+              };
+            });
+            if (validCount >= 9) {
+              playerScores[nameCandidate] = holes;
+              if (todayColIdx !== -1 && cells[todayColIdx]) {
+                const tm = String(cells[todayColIdx]).match(/(\d{2,3})/);
+                if (tm) {
+                  const tn = parseInt(tm[1], 10);
+                  if (tn >= 50 && tn <= 250) playerTotals[nameCandidate] = tn;
+                }
+              }
+              if (typeof playerTotals[nameCandidate] !== 'number') {
+                playerTotals[nameCandidate] = holes.reduce((s, h) => s + (h.strokes || 0), 0);
+              }
+            }
+          }
+          if (Object.keys(playerScores).length > 0) {
+            return { playerScores, playerTotals };
+          }
+        }
+        return null;
       }
 
       // Convert Marshal-i symbol or numeric cell to strokes given par
@@ -6356,79 +6519,14 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         // Case A: HTML horizontal table (<tr> with 9 or 18 hole numbers)
         if (isHtml) {
           const doc = new DOMParser().parseFromString(rawText, 'text/html');
-          const tables = Array.from(doc.querySelectorAll('table'));
-          for (const table of tables) {
-            const rows = Array.from(table.querySelectorAll('tr')).map(tr =>
-              Array.from(tr.querySelectorAll('th, td')).map(td => (td.textContent || '').trim().replace(/\s+/g, ' '))
-            ).filter(r => r.length >= 10);
-
-            // Find row containing "1","2","3","4","5","6","7","8","9"
-            const holeRowIdx = rows.findIndex(r => {
-              const s = r.join(' ');
-              return /\b1\s+2\s+3\s+4\s+5\s+6\s+7\s+8\s+9\b/.test(s);
-            });
-            if (holeRowIdx === -1) continue;
-
-            const holeRow = rows[holeRowIdx];
-            // Map column index -> { holeNumber, halfName }
-            const colDefs = [];
-            let halfIdx = 0;
-            holeRow.forEach((cell, colIdx) => {
-              const m = cell.match(/^(\d{1,2})H?$/);
-              if (m) {
-                const num = parseInt(m[1], 10);
-                if (num >= 1 && num <= 18) {
-                  if (colDefs.length === 9) halfIdx = 1;
-                  colDefs.push({ colIdx, holeNumber: num, halfName: halfIdx === 0 ? 'OUT' : 'IN' });
-                }
-              }
-            });
-            if (colDefs.length < 9) continue;
-
-            // Find PAR row (next row with 3/4/5 values in those columns)
-            let parMap = {};
-            let startPlayerRow = holeRowIdx + 1;
-            const nextRow = rows[holeRowIdx + 1];
-            if (nextRow && colDefs.every(d => /^[345]$/.test(nextRow[d.colIdx] || ''))) {
-              colDefs.forEach(d => { parMap[d.colIdx] = parseInt(nextRow[d.colIdx], 10); });
-              startPlayerRow = holeRowIdx + 2;
-            } else {
-              colDefs.forEach(d => { parMap[d.colIdx] = 4; });
-            }
-
-            const playerScores = {};
-            for (let r = startPlayerRow; r < rows.length; r++) {
-              const cells = rows[r];
-              if (cells.length < colDefs[colDefs.length - 1].colIdx + 1) continue;
-              // Detect player name from columns before first hole column
-              const firstHoleCol = colDefs[0].colIdx;
-              const nameCandidate = cells.slice(0, firstHoleCol)
-                .filter(c => c && !/^\d+$/.test(c) && !/^[+-]\d+$/.test(c) && c !== 'E' && c !== 'POS' && c !== 'PLAYER')
-                .join(' ').trim();
-              if (!nameCandidate || nameCandidate.includes('小計') || nameCandidate.includes('PAR')) continue;
-
-              const rawVals = colDefs.map(d => cells[d.colIdx] || '');
-              const isSymbolMode = rawVals.some(v => /[★◎○〇－ー△□■]/.test(v));
-              const holes = [];
-              colDefs.forEach((d, idx) => {
-                const par = parMap[d.colIdx] || 4;
-                const strokes = decodeCellStrokes(rawVals[idx], par, isSymbolMode);
-                if (strokes && strokes > 0) {
-                  holes.push({
-                    holeOrder: idx + 1,
-                    halfName: d.halfName,
-                    holeNumber: d.holeNumber,
-                    par,
-                    strokes,
-                    putts: null
-                  });
-                }
-              });
-              if (holes.length >= 9) playerScores[nameCandidate] = holes;
-            }
-            if (Object.keys(playerScores).length > 0) {
-              return { courseName, playDate, playerScores };
-            }
+          const extracted = extractMarshalHorizontalFromDoc(doc, null);
+          if (extracted && Object.keys(extracted.playerScores).length > 0) {
+            return {
+              courseName,
+              playDate,
+              playerScores: extracted.playerScores,
+              playerTotals: extracted.playerTotals
+            };
           }
         }
 
@@ -6438,7 +6536,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           const pars = parSeqMatch[1].trim().split(/\s+/).map(Number);
           const afterPars = flat.slice(parSeqMatch.index + parSeqMatch[0].length).trim();
           const playerScores = {};
-          const pRegex = /(\d+)\s+([^+\-\d]+?)\s+([+-]?\d+|E)\s+((?:[★◎○〇－ー△□■\d]+\s+){18,22})(\d+)\s*\([+-]?\d+\)/g;
+          const pRegex = /(\d+T?)\s+([^+\-\d]+?)\s+([+-]?\d+|E)\s+((?:[★◎○〇－ー△□■\d]+\s+){18,22})(\d+)\s*(?:\([+-]?\d+\))?/gi;
           let pm;
           while ((pm = pRegex.exec(afterPars)) !== null) {
             const name = pm[2].trim();
@@ -6778,9 +6876,22 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         throw new Error('Marshal-i のコース情報が見つかりませんでした。QRを読み込んだ直後にタップしてください。');
       }
 
+      function getParsedPlayerTotal(parsed, name, holes) {
+        if (parsed && parsed.playerTotals && typeof parsed.playerTotals[name] === 'number' && parsed.playerTotals[name] > 0) {
+          return parsed.playerTotals[name];
+        }
+        return (holes || []).reduce((s, h) => s + (h && typeof h.strokes === 'number' ? h.strokes : 0), 0);
+      }
+
       function renderMarshalPlayerPicker() {
         if (!lastParsed) return;
-        const entries = Object.entries(lastParsed.playerScores);
+        const grpSet = new Set(Array.isArray(lastParsed.groupPlayerNames) ? lastParsed.groupPlayerNames : []);
+        const entries = Object.entries(lastParsed.playerScores).sort((a, b) => {
+          const aGrp = grpSet.has(a[0]) ? 0 : 1;
+          const bGrp = grpSet.has(b[0]) ? 0 : 1;
+          if (aGrp !== bGrp) return aGrp - bGrp;
+          return getParsedPlayerTotal(lastParsed, a[0], a[1]) - getParsedPlayerTotal(lastParsed, b[0], b[1]);
+        });
         const isCompe = entries.length > 4;
         const list = document.getElementById('parsed-players-list');
         const inst = document.getElementById('select-instruction');
@@ -6795,16 +6906,17 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           inst.textContent = '① まず「自分」をタップしてください';
           footer.classList.add('hidden');
           entries.forEach(([playerName, holes]) => {
-            const total = holes.reduce((s, h) => s + h.strokes, 0);
-            const par = holes.reduce((s, h) => s + h.par, 0);
+            const total = getParsedPlayerTotal(lastParsed, playerName, holes);
+            const validH = holes.filter(h => h && typeof h.strokes === 'number' && h.strokes > 0).length;
+            const par = holes.reduce((s, h) => s + (h.par || 4), 0) || 72;
             const diff = total - par;
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'w-full px-3.5 py-2.5 bg-[#151f2b] border border-slate-700 hover:border-emerald-400 hover:bg-emerald-500/10 transition flex items-center justify-between';
             btn.innerHTML = `
               <div class="text-left">
-                <div class="font-bold text-sm text-slate-100">${escapeHtml(playerName)}</div>
-                <div class="text-[11px] font-mono text-slate-400">${holes.length}H</div>
+                <div class="font-bold text-sm text-slate-100">${escapeHtml(playerName)}${grpSet.has(playerName) && isCompe ? '<span class="ml-1.5 px-1 py-px text-[10px] font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">同組</span>' : ''}</div>
+                <div class="text-[11px] font-mono text-slate-400">${validH}H記録</div>
               </div>
               <div class="text-right">
                 <span class="text-base font-black text-emerald-400">${total}</span>
@@ -6813,10 +6925,10 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
             `;
             btn.addEventListener('click', () => {
               selectedMeName = playerName;
-              // 4名以下の通常ラウンドは他3名を自動チェック、5名以上のコンペは自分で同組をチェック
-              selectedCompanionSet = new Set(
-                isCompe ? [] : entries.map(([n]) => n).filter(n => n !== playerName)
-              );
+              const grp = grpSet.size > 1 && grpSet.has(playerName)
+                ? Array.from(grpSet).filter(n => n !== playerName)
+                : (isCompe ? [] : entries.map(([n]) => n).filter(n => n !== playerName));
+              selectedCompanionSet = new Set(grp);
               renderMarshalPlayerPicker();
             });
             list.appendChild(btn);
@@ -6831,7 +6943,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           : '※ 自分以外のメンバーに自動チェック済みです（変更もできます）';
 
         entries.forEach(([playerName, holes]) => {
-          const total = holes.reduce((s, h) => s + h.strokes, 0);
+          const total = getParsedPlayerTotal(lastParsed, playerName, holes);
           const isMe = playerName === selectedMeName;
           const isChecked = selectedCompanionSet.has(playerName);
 
@@ -7178,14 +7290,14 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           .filter(([name]) => name !== selectedMeName && selectedCompanionSet.has(name))
           .map(([name, hList]) => ({
             name,
-            totalScore: hList.reduce((s, h) => s + h.strokes, 0),
-            holes: hList.map(h => h.strokes)
+            totalScore: getParsedPlayerTotal(lastParsed, name, hList),
+            holes: hList.map(h => (h && typeof h.strokes === 'number' && h.strokes > 0) ? h.strokes : null)
           }));
 
         const allEntries = Object.entries(lastParsed.playerScores).map(([name, hList]) => ({
           name,
-          totalScore: hList.reduce((s, h) => s + h.strokes, 0),
-          holes: hList.map(h => h.strokes)
+          totalScore: getParsedPlayerTotal(lastParsed, name, hList),
+          holes: hList.map(h => (h && typeof h.strokes === 'number' && h.strokes > 0) ? h.strokes : null)
         })).sort((a, b) => a.totalScore - b.totalScore);
 
         const newRound = {
@@ -7631,9 +7743,10 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
             const matched = playerNames.find(n => n.replace(/[\s\u3000]+/g, '') === normSaved);
             if (matched) {
               selectedMeName = matched;
-              selectedCompanionSet = new Set(
-                playerNames.length > 4 ? [] : playerNames.filter(n => n !== matched)
-              );
+              const grp = Array.isArray(lastParsed.groupPlayerNames) && lastParsed.groupPlayerNames.length > 1
+                ? lastParsed.groupPlayerNames.filter(n => n !== matched)
+                : (playerNames.length > 4 ? [] : playerNames.filter(n => n !== matched));
+              selectedCompanionSet = new Set(grp);
             }
           }
 
