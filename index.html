@@ -153,7 +153,7 @@
           </button>
           <span id="brand-icon" class="w-1.5 h-5 bg-emerald-400 shrink-0 inline-block"></span>
           <h1 id="header-title" class="font-extrabold text-sm tracking-wide text-slate-100 truncate">ゴルフスコア管理</h1>
-          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v44</span>
+          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v45</span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btn-open-settings" type="button" class="p-2 text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 transition" title="クラブ設定" aria-label="設定">
@@ -6417,11 +6417,14 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
             && detectedHalves[0] === targetHalfOrder[1]
             && detectedHalves[1] === targetHalfOrder[0];
 
-          // Find PAR row (next row with 3/4/5 values in those columns)
+          // Find PAR row (next row: either 18 cells due to rowspan="2" on POS/PLAYER/SCORE/totals, or full 24 cells)
           const parMap = {};
           let startPlayerRow = holeRowIdx + 1;
           const nextRow = rows[holeRowIdx + 1];
-          if (nextRow && colDefs.every(d => /^[345]$/.test(nextRow[d.colIdx] || ''))) {
+          if (nextRow && nextRow.length === colDefs.length && nextRow.every(c => /^[345]$/.test(c))) {
+            colDefs.forEach((d, idx) => { parMap[d.colIdx] = parseInt(nextRow[idx], 10); });
+            startPlayerRow = holeRowIdx + 2;
+          } else if (nextRow && colDefs.every(d => /^[345]$/.test(nextRow[d.colIdx] || ''))) {
             colDefs.forEach(d => { parMap[d.colIdx] = parseInt(nextRow[d.colIdx], 10); });
             startPlayerRow = holeRowIdx + 2;
           } else {
@@ -6530,42 +6533,90 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           }
         }
 
-        // Case B: Plain text horizontal leaderboard (e.g. "1 2 3 4 5 6 7 8 9 OUT 36 10 ... IN 36 TODAY 72 <18 pars> 1 名前 +12 △ △ ...")
-        const parSeqMatch = flat.match(/TODAY\s+\d+\s+((?:[345]\s+){17}[345])/);
-        if (parSeqMatch) {
-          const pars = parSeqMatch[1].trim().split(/\s+/).map(Number);
-          const afterPars = flat.slice(parSeqMatch.index + parSeqMatch[0].length).trim();
-          const playerScores = {};
-          const pRegex = /(\d+T?)\s+([^+\-\d]+?)\s+([+-]?\d+|E)\s+((?:[★◎○〇－ー△□■\d]+\s+){18,22})(\d+)\s*(?:\([+-]?\d+\))?/gi;
-          let pm;
-          while ((pm = pRegex.exec(afterPars)) !== null) {
-            const name = pm[2].trim();
-            const rawTokens = pm[4].trim().split(/\s+/);
-            const isSymbolMode = rawTokens.some(v => /[★◎○〇－ー△□■]/.test(v));
-            // 9 holes + subtotal(1) + 9 holes + subtotal(1) = 20 tokens, or 18 tokens without subtotals
-            let holeTokens = rawTokens;
-            if (rawTokens.length === 20) {
-              holeTokens = [...rawTokens.slice(0, 9), ...rawTokens.slice(10, 19)];
-            } else if (rawTokens.length > 18) {
-              holeTokens = rawTokens.slice(0, 18);
-            }
-            if (holeTokens.length === 18) {
-              const holes = holeTokens.map((tok, i) => ({
-                holeOrder: i + 1,
-                halfName: i < 9 ? 'OUT' : 'IN',
-                holeNumber: i + 1,
-                par: pars[i] || 4,
-                strokes: decodeCellStrokes(tok, pars[i] || 4, isSymbolMode) || (pars[i] || 4),
-                putts: null
-              }));
-              playerScores[name] = holes;
-            }
-          }
-          if (Object.keys(playerScores).length > 0) {
-            return { courseName, playDate, playerScores };
-          }
+        // Case B: Plain text horizontal leaderboard (e.g. "1..9 西 36 10..18 中 36 TODAY 72 <18 pars> 1 名前 +12 □ △ ... 84(+12)")
+        const extractedText = extractMarshalHorizontalFromText(flat, null);
+        if (extractedText && Object.keys(extractedText.playerScores).length > 0) {
+          return {
+            courseName,
+            playDate,
+            playerScores: extractedText.playerScores,
+            playerTotals: extractedText.playerTotals
+          };
         }
         return null;
+      }
+
+      // Extract horizontal hole-by-hole competition table from plain text (supports 18H full AND 9H partial 27H players + symbol/numeric + spaced parens)
+      function extractMarshalHorizontalFromText(flat, targetHalfOrder) {
+        const parSeqMatch = flat.match(/TODAY\s*\d+\s+((?:[345]\s+){17}[345])/i);
+        if (!parSeqMatch) return null;
+
+        const pars = parSeqMatch[1].trim().split(/\s+/).map(Number);
+        const beforePar = flat.slice(Math.max(0, parSeqMatch.index - 180), parSeqMatch.index);
+        const hMatch = beforePar.match(/\b9\s+([^\d\s]{1,6})\s*\d{2}\s+10\b[\s\S]*?\b18\s+([^\d\s]{1,6})\s*\d{2}\s*$/);
+        const detectedHalves = [
+          hMatch && hMatch[1] ? (extractHalfLabel(hMatch[1]) || hMatch[1]) : 'OUT',
+          hMatch && hMatch[2] ? (extractHalfLabel(hMatch[2]) || hMatch[2]) : 'IN'
+        ];
+        const shouldSwapHalves = Array.isArray(targetHalfOrder)
+          && targetHalfOrder.length === 2
+          && detectedHalves[0] === targetHalfOrder[1]
+          && detectedHalves[1] === targetHalfOrder[0];
+
+        const afterPars = flat.slice(parSeqMatch.index + parSeqMatch[0].length).trim();
+        const playerScores = {};
+        const playerTotals = {};
+        // Matches both 18H (18..20 tokens) and 9H-only (9..10 tokens) followed by TODAY score like "84(+12)" or "84 ( +12 )"
+        const pRegex = /(\d+T?)\s+([^+\-\d★◎○〇－ー△□■()]+?)\s+([+-]\d+|E)\s+((?:[★◎○〇－ー△□■\d+\-]+\s+){9,21})(\d{2,3})\s*\(\s*[+-]?\d+\s*\)/gi;
+        let pm;
+        while ((pm = pRegex.exec(afterPars)) !== null) {
+          const name = pm[2].trim().replace(/\s+/g, ' ');
+          if (!name || name.length > 30 || name.includes('凡例')) continue;
+          const todayTotal = parseInt(pm[5], 10);
+          const rawTokens = pm[4].trim().split(/\s+/);
+          const isSymbolMode = rawTokens.some(v => /[★◎○〇－ー△□■]/.test(v));
+
+          let holeTokens18 = null;
+          if (rawTokens.length === 20) {
+            holeTokens18 = [...rawTokens.slice(0, 9), ...rawTokens.slice(10, 19)];
+          } else if (rawTokens.length === 18) {
+            holeTokens18 = rawTokens;
+          } else if (rawTokens.length === 10 || rawTokens.length === 9) {
+            // 27H course partial player (only 9H of the 18H table present)
+            holeTokens18 = [...rawTokens.slice(0, 9), ...Array(9).fill('')];
+          }
+          if (!holeTokens18) continue;
+
+          const orderedTokens = shouldSwapHalves
+            ? [...holeTokens18.slice(9, 18), ...holeTokens18.slice(0, 9)]
+            : holeTokens18;
+          const orderedPars = shouldSwapHalves
+            ? [...pars.slice(9, 18), ...pars.slice(0, 9)]
+            : pars;
+          const orderedHalves = shouldSwapHalves
+            ? [detectedHalves[1], detectedHalves[0]]
+            : detectedHalves;
+
+          const holes = orderedTokens.map((tok, i) => {
+            const p = orderedPars[i] || 4;
+            const st = tok ? decodeCellStrokes(tok, p, isSymbolMode) : null;
+            return {
+              holeOrder: i + 1,
+              halfName: i < 9 ? orderedHalves[0] : orderedHalves[1],
+              holeNumber: (i % 9) + 1,
+              par: p,
+              strokes: (st && st > 0) ? st : null,
+              putts: null
+            };
+          });
+          playerScores[name] = holes;
+          if (todayTotal >= 50 && todayTotal <= 250) {
+            playerTotals[name] = todayTotal;
+          } else {
+            playerTotals[name] = holes.reduce((s, h) => s + (h.strokes || 0), 0);
+          }
+        }
+        return Object.keys(playerScores).length > 0 ? { playerScores, playerTotals } : null;
       }
 
       // Marshal-i Auto Parser (Vertical HTML -> Vertical Text -> Horizontal HTML/Text)
@@ -6682,10 +6733,44 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           throw new Error('ホールごとの打数を読み取れませんでした。');
         }
 
+        const verticalScores = Object.fromEntries(validPlayers);
+        const groupPlayerNames = validPlayers.map(([name]) => name);
+        const playerTotals = {};
+        validPlayers.forEach(([name, hList]) => {
+          playerTotals[name] = hList.reduce((s, h) => s + (h.strokes || 0), 0);
+        });
+
+        const verticalHalves = [];
+        (validPlayers[0][1] || []).forEach(h => {
+          if (h.halfName && !verticalHalves.includes(h.halfName)) verticalHalves.push(h.halfName);
+        });
+
+        const mergedScores = { ...verticalScores };
+        const normNameKey = (s) => String(s || '').replace(/[\s\u3000]+/g, '');
+        const existingNormMap = new Map();
+        Object.keys(mergedScores).forEach(n => existingNormMap.set(normNameKey(n), n));
+
+        const horizFromText = extractMarshalHorizontalFromText(flat, verticalHalves);
+        if (horizFromText && Object.keys(horizFromText.playerScores).length > 0) {
+          Object.entries(horizFromText.playerScores).forEach(([rawName, hList]) => {
+            const nk = normNameKey(rawName);
+            const matchedExisting = existingNormMap.get(nk);
+            if (!matchedExisting) {
+              mergedScores[rawName] = hList;
+              existingNormMap.set(nk, rawName);
+              playerTotals[rawName] = typeof horizFromText.playerTotals[rawName] === 'number'
+                ? horizFromText.playerTotals[rawName]
+                : hList.reduce((s, h) => s + (h.strokes || 0), 0);
+            }
+          });
+        }
+
         return {
           courseName,
           playDate,
-          playerScores: Object.fromEntries(validPlayers)
+          playerScores: mergedScores,
+          playerTotals,
+          groupPlayerNames
         };
       }
 
@@ -7765,6 +7850,18 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           errEl.classList.remove('hidden');
         }
       }
+
+      // Capture rich HTML from clipboard paste when available (e.g., iPhone Shortcut Rich Text)
+      document.getElementById('marshal-raw-input').addEventListener('paste', (e) => {
+        try {
+          const htmlData = e.clipboardData && e.clipboardData.getData('text/html');
+          if (htmlData && /<table[\s>]/i.test(htmlData)) {
+            e.preventDefault();
+            e.target.value = htmlData;
+            showToast('HTML形式をそのまま貼り付けました');
+          }
+        } catch (_) {}
+      });
 
       document.getElementById('btn-quick-clipboard-import').addEventListener('click', async () => {
         try {
