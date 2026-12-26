@@ -153,7 +153,7 @@
           </button>
           <span id="brand-icon" class="w-1.5 h-5 bg-emerald-400 shrink-0 inline-block"></span>
           <h1 id="header-title" class="font-extrabold text-sm tracking-wide text-slate-100 truncate">ゴルフスコア管理</h1>
-          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v45</span>
+          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v46</span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btn-open-settings" type="button" class="p-2 text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 transition" title="クラブ設定" aria-label="設定">
@@ -4565,10 +4565,17 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         const container = document.getElementById('companions-list');
         container.innerHTML = '';
 
+        const normName = (s) => String(s || '').replace(/[\s\u3000]+/g, '');
         const map = new Map();
+        const compeMap = new Map();
         rounds.forEach(round => {
           const { totalScore } = roundTotals(round);
           const comps = Array.isArray(round.companions) ? round.companions : [];
+          const compeResults = Array.isArray(round.compeResults) ? round.compeResults : [];
+          const isCompeRound = compeResults.length > 0;
+          const groupNormSet = new Set(comps.map(c => normName(c && c.name)));
+          const myNorm = normName(round.playerName);
+
           comps.forEach(c => {
             const name = (c && c.name ? c.name : '').trim();
             if (!name) return;
@@ -4579,12 +4586,43 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
               courseName: round.courseName,
               myName: round.playerName || '自分',
               myScore: totalScore,
+              isCompeRound,
               allMembers: [
                 { name: round.playerName || '自分', totalScore, isMe: true },
                 ...comps.map(m => ({ name: m.name, totalScore: m.totalScore ?? null, isMe: false }))
               ]
             });
           });
+
+          if (isCompeRound) {
+            const seenInRound = new Set();
+            compeResults.forEach((p, idx) => {
+              const pName = (p && p.name ? p.name : '').trim();
+              const nk = normName(pName);
+              if (!nk || nk === myNorm || seenInRound.has(nk)) return;
+              seenInRound.add(nk);
+              // Compute competition rank (handling ties)
+              let rank = idx + 1;
+              if (idx > 0 && typeof p.totalScore === 'number' && compeResults[idx - 1].totalScore === p.totalScore) {
+                let firstIdx = idx - 1;
+                while (firstIdx > 0 && compeResults[firstIdx - 1].totalScore === p.totalScore) firstIdx--;
+                rank = firstIdx + 1;
+              }
+              if (!compeMap.has(nk)) compeMap.set(nk, []);
+              compeMap.get(nk).push({
+                roundId: round.id,
+                playDate: round.playDate,
+                courseName: round.courseName,
+                rank,
+                totalPlayers: compeResults.length,
+                totalScore: typeof p.totalScore === 'number' ? p.totalScore : null,
+                isSameGroup: groupNormSet.has(nk)
+              });
+            });
+          }
+        });
+        compeMap.forEach(list => {
+          list.sort((a, b) => comparePlayDateDesc(a.playDate, b.playDate));
         });
 
         map.forEach(list => {
@@ -4639,6 +4677,8 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         filteredEntries.forEach(([name, history]) => {
           const isOpen = expandedCompanion === name;
           const lastDate = history[0].playDate;
+          const compeEntries = compeMap.get(normName(name)) || [];
+          const compeCount = compeEntries.length;
 
           const card = document.createElement('div');
           card.className = 'bg-[#0f161e] border border-slate-800 overflow-hidden';
@@ -4668,7 +4708,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
               <div class="text-xs font-mono text-slate-400 mt-0.5">最終：${escapeHtml(lastDate)}</div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <span class="px-2 py-0.5 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold font-mono">${history.length}回</span>
+              <span class="px-2 py-0.5 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold font-mono">${history.length}回${compeCount > 0 ? `<span class="text-amber-300 font-semibold ml-1">(コンペ${compeCount})</span>` : ''}</span>
               <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="${isOpen ? 'M18 15l-6-6-6 6' : 'M6 9l6 6 6-6'}"/></svg>
             </div>
           `;
@@ -4742,7 +4782,10 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
               }).join('');
               row.innerHTML = `
                 <div class="flex items-center justify-between gap-2">
-                  <div class="text-xs font-bold text-slate-100 truncate">${escapeHtml(item.courseName)}</div>
+                  <div class="text-xs font-bold text-slate-100 truncate flex items-center gap-1.5 min-w-0">
+                    <span class="truncate">${escapeHtml(item.courseName)}</span>
+                    ${item.isCompeRound ? '<span class="shrink-0 px-1 py-px text-[10px] font-bold bg-amber-500/15 border border-amber-500/40 text-amber-300">コンペ</span>' : ''}
+                  </div>
                   <div class="text-[11px] font-mono text-slate-400 shrink-0">${escapeHtml(item.playDate)}</div>
                 </div>
                 <div class="flex flex-wrap gap-1">${memberBadges}</div>
@@ -4750,6 +4793,32 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
               row.addEventListener('click', () => renderDetail(item.roundId));
               list.appendChild(row);
             });
+
+            const otherCompeEntries = compeEntries.filter(c => !c.isSameGroup);
+            if (otherCompeEntries.length > 0) {
+              const subHdr = document.createElement('div');
+              subHdr.className = 'px-4 py-1.5 bg-[#080c10] text-[10px] font-bold text-amber-300 tracking-wide';
+              subHdr.textContent = `同じコンペに参加（別組 ${otherCompeEntries.length}回）`;
+              list.appendChild(subHdr);
+              otherCompeEntries.forEach(c => {
+                const crow = document.createElement('button');
+                crow.type = 'button';
+                crow.className = 'w-full px-4 py-2.5 hover:bg-slate-800/50 transition text-left flex items-center justify-between gap-2';
+                crow.innerHTML = `
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-slate-200 truncate">${escapeHtml(c.courseName)}</div>
+                    <div class="text-[11px] font-mono text-slate-400 mt-0.5">${escapeHtml(c.playDate)}</div>
+                  </div>
+                  <div class="text-right shrink-0 font-mono">
+                    <span class="text-xs font-bold text-amber-300">${c.rank}位</span>
+                    <span class="text-[10px] text-slate-500">/${c.totalPlayers}</span>
+                    ${c.totalScore !== null ? `<span class="ml-1.5 text-xs font-extrabold text-slate-100">${c.totalScore}</span>` : ''}
+                  </div>
+                `;
+                crow.addEventListener('click', () => renderDetail(c.roundId));
+                list.appendChild(crow);
+              });
+            }
             card.appendChild(list);
           }
 
