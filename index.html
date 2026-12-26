@@ -153,7 +153,7 @@
           </button>
           <span id="brand-icon" class="w-1.5 h-5 bg-emerald-400 shrink-0 inline-block"></span>
           <h1 id="header-title" class="font-extrabold text-sm tracking-wide text-slate-100 truncate">ゴルフスコア管理</h1>
-          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v41</span>
+          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v42</span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btn-open-settings" type="button" class="p-2 text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 transition" title="クラブ設定" aria-label="設定">
@@ -322,7 +322,9 @@
             <button type="button" data-analysis-jump="analysis-fw-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-emerald-300 border border-slate-700 transition">FW</button>
             <button type="button" data-analysis-jump="analysis-club-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-sky-300 border border-slate-700 transition">クラブ</button>
             <button type="button" data-analysis-jump="analysis-putts-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-amber-300 border border-slate-700 transition">パット</button>
+            <button type="button" data-analysis-jump="analysis-misses-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-rose-300 border border-slate-700 transition">ミス</button>
             <button type="button" data-analysis-jump="analysis-weakness-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-slate-200 border border-slate-700 transition">弱点</button>
+            <button type="button" data-analysis-jump="analysis-difficulty-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-amber-200 border border-slate-700 transition">難易度</button>
             <button type="button" data-analysis-jump="analysis-courses-card" class="shrink-0 px-2 py-1 text-[10px] font-bold bg-[#0f161e] hover:bg-slate-800 text-cyan-300 border border-slate-700 transition">コース</button>
           </div>
         </div>
@@ -434,6 +436,30 @@
               </div>
               <div id="an-block-bars" class="grid grid-cols-6 gap-1.5 items-end pt-2"></div>
             </div>
+          </div>
+
+          <!-- 4.4. Shot Miss Telemetry Analysis -->
+          <div id="analysis-misses-card" class="bg-[#0f161e] border border-slate-800 border-t-2 border-t-rose-500 p-3.5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[10px] font-mono tracking-wider text-rose-400 font-bold">SHOT MISSES</div>
+                <h2 class="text-xs font-extrabold text-slate-100 mt-0.5">ショットミス原因・クラブ別傾向</h2>
+              </div>
+              <span id="an-misses-sample" class="text-[10px] font-mono text-slate-400 shrink-0"></span>
+            </div>
+            <div id="an-misses-body" class="space-y-2.5"></div>
+          </div>
+
+          <!-- 4.5. Course Difficulty & Green Difficulty Analysis -->
+          <div id="analysis-difficulty-card" class="bg-[#0f161e] border border-slate-800 border-t-2 border-t-amber-400 p-3.5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[10px] font-mono tracking-wider text-amber-300 font-bold">COURSE DIFFICULTY</div>
+                <h2 class="text-xs font-extrabold text-slate-100 mt-0.5">コース・グリーン難易度別の実力分析</h2>
+              </div>
+              <span id="an-diff-coverage" class="text-[10px] font-mono text-slate-400 shrink-0"></span>
+            </div>
+            <div id="an-diff-body" class="space-y-2.5"></div>
           </div>
 
           <!-- 5. Course Tracker -->
@@ -723,6 +749,36 @@
             <div class="text-[11px] font-bold text-slate-400 mb-2">パット数</div>
             <div id="putt-buttons" class="grid grid-cols-4 gap-2"></div>
           </div>
+          <div class="bg-[#0b1117] border border-slate-800 p-3 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-slate-300">パット詳細（任意）</span>
+              <span id="putt-detail-summary" class="text-[10px] font-mono text-amber-300 truncate">未入力</span>
+            </div>
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-[10px] font-bold text-slate-400">1打目の距離（歩測値）</span>
+                <span id="putt-pace-readout" class="text-[11px] font-mono font-bold text-cyan-300">未設定</span>
+              </div>
+              <div id="putt-modal-pace" class="space-y-1.5"></div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-[10px] font-bold text-slate-400">ミス方向（カップ基準・1タップ）</span>
+                <span id="putt-miss-readout" class="text-[10px] font-mono text-rose-300">未設定</span>
+              </div>
+              <div id="putt-modal-miss" class="grid grid-cols-3 gap-1"></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-800/80">
+              <div>
+                <div class="text-[10px] font-bold text-slate-400 mb-1.5">傾斜（任意）</div>
+                <div id="putt-modal-slope" class="grid grid-cols-3 gap-1"></div>
+              </div>
+              <div>
+                <div class="text-[10px] font-bold text-slate-400 mb-1.5">ライン（任意）</div>
+                <div id="putt-modal-line" class="grid grid-cols-3 gap-1"></div>
+              </div>
+            </div>
+          </div>
           <div>
             <div class="flex items-center justify-between gap-2 mb-1">
               <span class="text-[11px] font-bold text-slate-400">OB / ペナ / バンカー</span>
@@ -731,6 +787,7 @@
             <div class="text-[10px] text-slate-400 mb-1.5">OB=白杭回数 / ペナ=池・アンプレ等</div>
             <div id="putt-modal-hazards" class="grid grid-cols-3 gap-2"></div>
           </div>
+          <div id="putt-modal-shot-misses" class="bg-[#0b1117] border border-slate-800 p-2.5 space-y-2"></div>
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-[11px] font-bold text-slate-400">ティーショット（初打）</span>
@@ -895,6 +952,16 @@
               <input id="edit-wind-ms-input" type="number" step="0.1" min="0" placeholder="例：3.2" class="w-full text-sm font-mono bg-[#080c10] text-slate-100 placeholder-slate-500 border border-slate-700 px-3 py-2 focus:outline-none focus:border-emerald-400" />
             </div>
           </div>
+          <div class="grid grid-cols-3 gap-2 items-end">
+            <div class="col-span-2">
+              <div class="text-xs font-semibold text-slate-400 mb-1.5">グリーン速さ（任意）</div>
+              <div id="edit-green-speed-chips" class="grid grid-cols-3 gap-1.5"></div>
+            </div>
+            <div>
+              <label for="edit-green-stimp-input" class="block text-xs font-semibold text-slate-400 mb-1">スティンプ(ft)</label>
+              <input id="edit-green-stimp-input" type="number" step="0.1" min="5" max="15" placeholder="例：9.5" class="w-full text-sm font-mono bg-[#080c10] text-slate-100 placeholder-slate-500 border border-slate-700 px-2.5 py-2 focus:outline-none focus:border-emerald-400" />
+            </div>
+          </div>
           <div>
             <label for="edit-prefecture-select" class="block text-xs font-semibold text-slate-400 mb-1">都道府県（制覇マップ用）</label>
             <select id="edit-prefecture-select" class="w-full text-sm bg-[#080c10] text-slate-100 border border-slate-700 px-3 py-2 focus:outline-none focus:border-emerald-400">
@@ -987,6 +1054,10 @@
             </div>
             <div id="draft-weather-chips" class="grid grid-cols-4 gap-1"></div>
             <div id="draft-wind-chips" class="grid grid-cols-4 gap-1"></div>
+            <div class="pt-2 border-t border-slate-800/80 grid grid-cols-3 gap-1.5 items-center">
+              <div id="draft-green-speed-chips" class="col-span-2 grid grid-cols-3 gap-1"></div>
+              <input id="draft-green-stimp" type="number" step="0.1" min="5" max="15" placeholder="速さft 例:9.5" class="w-full text-[11px] font-mono bg-[#080c10] text-slate-100 placeholder-slate-500 border border-slate-700 px-2 py-1.5 focus:outline-none focus:border-emerald-400" />
+            </div>
           </div>
           <div>
             <label for="draft-round-memo" class="block text-[10px] font-semibold text-slate-400 mb-1">ラウンド全体メモ</label>
@@ -1033,6 +1104,37 @@
               </div>
               <div class="text-[10px] text-slate-400 mb-1.5">OB=白杭回数 / ペナ=池・アンプレ等</div>
               <div id="draft-hole-hazards" class="grid grid-cols-3 gap-2"></div>
+            </div>
+            <div id="draft-hole-shot-misses" class="bg-[#080c10] border border-slate-800 p-2.5 space-y-2"></div>
+            <div class="bg-[#080c10] border border-slate-800 p-2.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-slate-300">パット詳細（任意）</span>
+                <span id="draft-putt-detail-summary" class="text-[10px] font-mono text-amber-300 truncate">未入力</span>
+              </div>
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="text-[10px] font-bold text-slate-400">1打目の距離（歩測値）</span>
+                  <span id="draft-putt-pace-readout" class="text-[11px] font-mono font-bold text-cyan-300">未設定</span>
+                </div>
+                <div id="draft-putt-pace" class="space-y-1.5"></div>
+              </div>
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="text-[10px] font-bold text-slate-400">ミス方向（カップ基準・1タップ）</span>
+                  <span id="draft-putt-miss-readout" class="text-[10px] font-mono text-rose-300">未設定</span>
+                </div>
+                <div id="draft-putt-miss" class="grid grid-cols-3 gap-1"></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
+                <div>
+                  <div class="text-[10px] font-bold text-slate-400 mb-1">傾斜（任意）</div>
+                  <div id="draft-putt-slope" class="grid grid-cols-3 gap-1"></div>
+                </div>
+                <div>
+                  <div class="text-[10px] font-bold text-slate-400 mb-1">ライン（任意）</div>
+                  <div id="draft-putt-line" class="grid grid-cols-3 gap-1"></div>
+                </div>
+              </div>
             </div>
             <div>
               <label for="draft-hole-memo" class="block text-[11px] font-bold text-slate-400 mb-1">ホールメモ</label>
@@ -1142,6 +1244,64 @@
       </div>
     </div>
 
+    <!-- Course Difficulty Profile Modal -->
+    <div id="modal-course-meta" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-[#0f161e] border border-slate-700 w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+        <div class="px-4 py-3 border-b border-slate-800 bg-[#0b1117] flex items-center justify-between gap-2">
+          <h3 class="font-bold text-slate-100 text-sm truncate">コース難易度プロフィール</h3>
+          <button id="btn-close-course-meta" type="button" class="p-1 text-slate-400 hover:text-white hover:bg-slate-800" aria-label="閉じる">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="p-4 space-y-3.5 overflow-y-auto flex-1">
+          <div class="flex items-center justify-between gap-2 bg-[#0b1117] border border-slate-800 px-3 py-2">
+            <div class="min-w-0">
+              <div class="text-[10px] font-mono text-slate-400">対象コース</div>
+              <div id="cm-course-name" class="text-xs font-extrabold text-slate-100 truncate mt-0.5"></div>
+            </div>
+            <a id="cm-gora-link" href="#" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2.5 py-1.5 text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 text-amber-300 transition">楽天GORA検索 ↗</a>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold text-slate-300">コース難易度（楽天GORA基準）</span>
+              <span id="cm-diff-label" class="text-[11px] font-mono text-amber-300">未設定</span>
+            </div>
+            <div id="cm-diff-chips" class="grid grid-cols-5 gap-1"></div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold text-slate-300">グリーン難易度（パット分析連動）</span>
+              <span id="cm-green-label" class="text-[11px] font-mono text-violet-300">未設定</span>
+            </div>
+            <div id="cm-green-chips" class="grid grid-cols-5 gap-1"></div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold text-slate-300">FWの広さ（任意）</span>
+              <span id="cm-fw-label" class="text-[11px] font-mono text-sky-300">未設定</span>
+            </div>
+            <div id="cm-fw-chips" class="grid grid-cols-3 gap-1.5"></div>
+          </div>
+          <div>
+            <label for="cm-course-rate" class="block text-[11px] font-bold text-slate-300 mb-1">コースレート（任意・例：71.4）</label>
+            <input id="cm-course-rate" type="number" inputmode="decimal" step="0.1" min="55" max="82" placeholder="例：71.4" class="w-full font-mono bg-[#080c10] text-slate-100 placeholder-slate-500 border border-slate-700 px-3 py-2 focus:outline-none focus:border-emerald-400" />
+          </div>
+          <details class="bg-[#0b1117] border border-slate-800 p-2.5">
+            <summary class="text-[11px] font-bold text-slate-300 cursor-pointer select-none">複数コースをJSONで一括登録（AI作成用）</summary>
+            <div class="mt-2 space-y-2">
+              <p class="text-[10px] text-slate-400 leading-relaxed">配列形式 <code class="text-emerald-300">[{"course_name":"○○CC","difficulty":4,"green_diff":4,"fw_width":"narrow","course_rate":71.2}]</code> を貼り付けて一括反映できます。</p>
+              <textarea id="cm-bulk-json-input" rows="3" class="w-full font-mono bg-[#080c10] text-slate-100 placeholder-slate-500 border border-slate-700 px-2.5 py-1.5 focus:outline-none focus:border-emerald-400" placeholder='[{"course_name":"川越CC","difficulty":4,"green_diff":4}]'></textarea>
+              <button id="btn-cm-bulk-apply" type="button" class="w-full py-1.5 text-xs font-bold bg-[#151f2b] hover:bg-slate-800 text-emerald-300 border border-emerald-500/40 transition">JSONを一括反映</button>
+            </div>
+          </details>
+        </div>
+        <div class="p-3 border-t border-slate-800 bg-[#0b1117] flex items-center gap-2">
+          <button id="btn-cm-clear" type="button" class="px-3 py-2.5 text-xs font-bold bg-[#151f2b] hover:bg-slate-800 text-rose-300 border border-slate-700 transition">クリア</button>
+          <button id="btn-cm-save" type="button" class="flex-1 py-2.5 text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-[#04110b] transition">保存して分析に反映</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast -->
     <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-emerald-500 text-[#04110b] border border-emerald-300 text-xs font-extrabold px-4 py-2.5 shadow-xl toast-enter whitespace-nowrap"></div>
   </div>
@@ -1151,6 +1311,7 @@
       const STORAGE_KEY = 'golf_score_local_rounds_v4';
       const DEFAULT_PLAYER_KEY = 'golf_score_default_player_v1';
       const COURSE_PREF_MAP_KEY = 'golf_score_course_pref_map_v1';
+      const COURSE_META_KEY = 'golf_score_course_meta_v1';
       const JAPAN_SVG_CACHE_KEY = 'golf_score_japan_svg_v1';
       const CLUB_BAG_KEY = 'golf_score_club_bag_v1';
       const DRAFT_MEMO_KEY = 'golf_score_draft_memo_v1';
@@ -1525,6 +1686,350 @@
         return WIND_OPTIONS.find(o => o.value === val) || null;
       }
 
+      const GREEN_SPEED_OPTIONS = [
+        { value: 'slow', label: 'G遅め', short: '遅め', badgeClass: 'bg-sky-500/15 border-sky-500/45 text-sky-300' },
+        { value: 'normal', label: 'G普通', short: '普通', badgeClass: 'bg-emerald-500/15 border-emerald-500/45 text-emerald-300' },
+        { value: 'fast', label: 'G速め', short: '速め', badgeClass: 'bg-rose-500/15 border-rose-500/45 text-rose-300' }
+      ];
+
+      function getGreenSpeedOption(val) {
+        return GREEN_SPEED_OPTIONS.find(o => o.value === val) || null;
+      }
+
+      const PUTT_PACE_PRESETS = [1, 2, 3, 5, 8, 10, 15];
+
+      const PUTT_MISS_CELLS = [
+        { value: 'ol', label: '↖ 奥左', full: 'オーバー＋左(引掛)', v: 'over', h: 'left' },
+        { value: 'o', label: '↑ オーバー', full: 'オーバー', v: 'over', h: '' },
+        { value: 'or', label: '↗ 奥右', full: 'オーバー＋右(プッシュ)', v: 'over', h: 'right' },
+        { value: 'l', label: '← 引掛', full: '左(引掛)', v: '', h: 'left' },
+        { value: 'ok', label: '● カップ', full: 'カップイン/ジャスト', v: '', h: '' },
+        { value: 'r', label: '→ プッシュ', full: '右(プッシュ)', v: '', h: 'right' },
+        { value: 'sl', label: '↙ 手前左', full: 'ショート＋左(引掛)', v: 'short', h: 'left' },
+        { value: 's', label: '↓ ショート', full: 'ショート', v: 'short', h: '' },
+        { value: 'sr', label: '↘ 手前右', full: 'ショート＋右(プッシュ)', v: 'short', h: 'right' }
+      ];
+
+      const PUTT_SLOPE_OPTIONS = [
+        { value: 'up', label: '上り' },
+        { value: 'flat', label: '平坦' },
+        { value: 'down', label: '下り' }
+      ];
+
+      const PUTT_LINE_OPTIONS = [
+        { value: 'hook', label: 'フック' },
+        { value: 'straight', label: '直進' },
+        { value: 'slice', label: 'スライス' }
+      ];
+
+      function getPuttMissMeta(val) {
+        return PUTT_MISS_CELLS.find(c => c.value === val) || null;
+      }
+
+      function getPuttSlopeLabel(val) {
+        const o = PUTT_SLOPE_OPTIONS.find(x => x.value === val);
+        return o ? o.label : '';
+      }
+
+      function getPuttLineLabel(val) {
+        const o = PUTT_LINE_OPTIONS.find(x => x.value === val);
+        return o ? o.label : '';
+      }
+
+      function formatPuttDetailSummary(obj) {
+        if (!obj) return '未入力';
+        const parts = [];
+        if (typeof obj.puttPace === 'number' && Number.isFinite(obj.puttPace) && obj.puttPace > 0) {
+          parts.push(`${obj.puttPace}歩`);
+        }
+        const m = getPuttMissMeta(obj.puttMiss);
+        if (m) parts.push(m.label.replace(/^[↖↑↗←●→↙↓↘]\s*/, ''));
+        const sl = getPuttSlopeLabel(obj.puttSlope);
+        const ln = getPuttLineLabel(obj.puttLine);
+        if (sl && ln) parts.push(`${sl}・${ln}`);
+        else if (sl) parts.push(sl);
+        else if (ln) parts.push(ln);
+        return parts.length ? parts.join(' / ') : '未入力';
+      }
+
+      function renderPuttDetailControls(ids, targetObj, onChange) {
+        const paceVal = typeof targetObj.puttPace === 'number' && Number.isFinite(targetObj.puttPace) && targetObj.puttPace > 0
+          ? Math.round(targetObj.puttPace) : null;
+        const missVal = typeof targetObj.puttMiss === 'string' ? targetObj.puttMiss : '';
+        const slopeVal = typeof targetObj.puttSlope === 'string' ? targetObj.puttSlope : '';
+        const lineVal = typeof targetObj.puttLine === 'string' ? targetObj.puttLine : '';
+
+        const summaryEl = document.getElementById(ids.summary);
+        if (summaryEl) summaryEl.textContent = formatPuttDetailSummary(targetObj);
+        const paceReadout = document.getElementById(ids.paceReadout);
+        if (paceReadout) paceReadout.textContent = paceVal !== null ? `${paceVal}歩` : '未設定';
+        const missReadout = document.getElementById(ids.missReadout);
+        if (missReadout) {
+          const mm = getPuttMissMeta(missVal);
+          missReadout.textContent = mm ? mm.full : '未設定';
+        }
+
+        const paceBox = document.getElementById(ids.pace);
+        if (paceBox) {
+          paceBox.innerHTML = '';
+          const chipRow = document.createElement('div');
+          chipRow.className = 'flex flex-wrap gap-1';
+          PUTT_PACE_PRESETS.forEach(p => {
+            const active = paceVal === p;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `px-2 py-1 text-[11px] font-mono font-bold border transition ${
+              active
+                ? 'bg-cyan-400 text-[#04110b] border-cyan-300'
+                : 'bg-[#151f2b] hover:bg-slate-800 text-slate-200 border-slate-700'
+            }`;
+            btn.textContent = `${p}歩`;
+            btn.addEventListener('click', () => {
+              targetObj.puttPace = active ? null : p;
+              onChange();
+            });
+            chipRow.appendChild(btn);
+          });
+          paceBox.appendChild(chipRow);
+
+          const stepRow = document.createElement('div');
+          stepRow.className = 'flex items-center gap-1';
+          const decBtn = document.createElement('button');
+          decBtn.type = 'button';
+          decBtn.className = 'px-2.5 py-1 text-xs font-mono font-bold bg-[#151f2b] hover:bg-slate-800 text-slate-200 border border-slate-700 transition';
+          decBtn.textContent = '−1歩';
+          decBtn.addEventListener('click', () => {
+            const cur = paceVal === null ? 0 : paceVal;
+            targetObj.puttPace = cur <= 1 ? null : cur - 1;
+            onChange();
+          });
+          const incBtn = document.createElement('button');
+          incBtn.type = 'button';
+          incBtn.className = 'px-2.5 py-1 text-xs font-mono font-bold bg-[#151f2b] hover:bg-slate-800 text-cyan-300 border border-slate-700 transition';
+          incBtn.textContent = '＋1歩';
+          incBtn.addEventListener('click', () => {
+            const cur = paceVal === null ? 0 : paceVal;
+            targetObj.puttPace = Math.min(40, cur + 1);
+            onChange();
+          });
+          const clearBtn = document.createElement('button');
+          clearBtn.type = 'button';
+          clearBtn.className = 'ml-auto px-2 py-1 text-[10px] font-bold bg-[#151f2b] hover:bg-slate-800 text-slate-400 border border-slate-700 transition';
+          clearBtn.textContent = 'クリア';
+          clearBtn.disabled = paceVal === null;
+          clearBtn.addEventListener('click', () => {
+            targetObj.puttPace = null;
+            onChange();
+          });
+          stepRow.appendChild(decBtn);
+          stepRow.appendChild(incBtn);
+          stepRow.appendChild(clearBtn);
+          paceBox.appendChild(stepRow);
+        }
+
+        const missBox = document.getElementById(ids.miss);
+        if (missBox) {
+          missBox.innerHTML = '';
+          PUTT_MISS_CELLS.forEach(cell => {
+            const active = missVal === cell.value;
+            const isCenter = cell.value === 'ok';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `py-1.5 px-1 text-[10px] font-bold border transition ${
+              active
+                ? (isCenter ? 'bg-emerald-500 text-[#04110b] border-emerald-400' : 'bg-rose-500 text-white border-rose-400')
+                : (isCenter ? 'bg-emerald-950/35 hover:bg-emerald-950/60 text-emerald-300 border-emerald-500/40' : 'bg-[#151f2b] hover:bg-slate-800 text-slate-300 border-slate-700')
+            }`;
+            btn.textContent = cell.label;
+            btn.addEventListener('click', () => {
+              targetObj.puttMiss = active ? '' : cell.value;
+              onChange();
+            });
+            missBox.appendChild(btn);
+          });
+        }
+
+        const slopeBox = document.getElementById(ids.slope);
+        if (slopeBox) {
+          slopeBox.innerHTML = '';
+          PUTT_SLOPE_OPTIONS.forEach(opt => {
+            const active = slopeVal === opt.value;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `py-1.5 text-[11px] font-bold border transition ${
+              active
+                ? 'bg-amber-400 text-[#04110b] border-amber-300'
+                : 'bg-[#151f2b] hover:bg-slate-800 text-slate-300 border-slate-700'
+            }`;
+            btn.textContent = opt.label;
+            btn.addEventListener('click', () => {
+              targetObj.puttSlope = active ? '' : opt.value;
+              onChange();
+            });
+            slopeBox.appendChild(btn);
+          });
+        }
+
+        const lineBox = document.getElementById(ids.line);
+        if (lineBox) {
+          lineBox.innerHTML = '';
+          PUTT_LINE_OPTIONS.forEach(opt => {
+            const active = lineVal === opt.value;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `py-1.5 text-[11px] font-bold border transition ${
+              active
+                ? 'bg-violet-400 text-[#04110b] border-violet-300'
+                : 'bg-[#151f2b] hover:bg-slate-800 text-slate-300 border-slate-700'
+            }`;
+            btn.textContent = opt.label;
+            btn.addEventListener('click', () => {
+              targetObj.puttLine = active ? '' : opt.value;
+              onChange();
+            });
+            lineBox.appendChild(btn);
+          });
+        }
+      }
+
+      const SHOT_MISS_TYPES = [
+        { value: 'slice', label: 'スライス(右)', short: 'スライス' },
+        { value: 'hook', label: '引掛・フック(左)', short: '引掛' },
+        { value: 'duff', label: 'ダフリ', short: 'ダフリ' },
+        { value: 'top', label: 'トップ', short: 'トップ' },
+        { value: 'shank', label: 'シャンク', short: 'シャンク' },
+        { value: 'choro', label: 'チョロ・テンプラ', short: 'チョロ' },
+        { value: 'bunker', label: 'バンカーミス', short: 'バンカー' },
+        { value: 'short', label: 'ショート', short: 'ショート' },
+        { value: 'over', label: 'オーバー', short: 'オーバー' },
+        { value: 'mgmt', label: '無理攻め・番手', short: '判断ミス' }
+      ];
+
+      function getShotMissMeta(val) {
+        return SHOT_MISS_TYPES.find(m => m.value === val) || null;
+      }
+
+      function normalizeShotMissList(raw) {
+        if (!Array.isArray(raw)) return [];
+        const out = [];
+        raw.forEach(item => {
+          if (!item || typeof item !== 'object') return;
+          const t = typeof item.type === 'string' ? item.type.trim() : '';
+          if (!getShotMissMeta(t)) return;
+          const c = typeof item.club === 'string' ? item.club.trim() : '';
+          out.push({ club: c, type: t });
+        });
+        return out;
+      }
+
+      const shotMissPickerState = {
+        putt: { open: false, club: '' },
+        draft: { open: false, club: '' }
+      };
+
+      function renderShotMissEditor(containerEl, stateKey, targetObj, onChange) {
+        if (!containerEl) return;
+        const st = shotMissPickerState[stateKey] || (shotMissPickerState[stateKey] = { open: false, club: '' });
+        const list = normalizeShotMissList(targetObj.shotMisses);
+        targetObj.shotMisses = list;
+        containerEl.innerHTML = '';
+
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between gap-2';
+        const title = document.createElement('span');
+        title.className = 'text-[11px] font-bold text-slate-300';
+        title.textContent = `ショットミス記録（任意${list.length ? `・${list.length}件` : ''}）`;
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = `px-2 py-1 text-[10px] font-bold border transition ${
+          st.open
+            ? 'bg-slate-800 text-slate-200 border-slate-600'
+            : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border-rose-500/45'
+        }`;
+        toggleBtn.textContent = st.open ? '閉じる' : '＋ ミスを追加';
+        toggleBtn.addEventListener('click', () => {
+          st.open = !st.open;
+          renderShotMissEditor(containerEl, stateKey, targetObj, onChange);
+        });
+        header.appendChild(title);
+        header.appendChild(toggleBtn);
+        containerEl.appendChild(header);
+
+        if (list.length > 0) {
+          const chipsWrap = document.createElement('div');
+          chipsWrap.className = 'flex flex-wrap gap-1';
+          list.forEach((m, idx) => {
+            const meta = getShotMissMeta(m.type);
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold bg-rose-500/15 hover:bg-rose-500/30 text-rose-200 border border-rose-500/45 transition';
+            const prefix = m.club ? `${m.club} × ` : '';
+            chip.innerHTML = `<span class="font-mono">${escapeHtml(prefix + (meta ? meta.label : m.type))}</span><span class="text-rose-400 ml-0.5">×</span>`;
+            chip.title = 'タップで削除';
+            chip.addEventListener('click', () => {
+              targetObj.shotMisses.splice(idx, 1);
+              onChange();
+            });
+            chipsWrap.appendChild(chip);
+          });
+          containerEl.appendChild(chipsWrap);
+        }
+
+        if (st.open) {
+          const picker = document.createElement('div');
+          picker.className = 'pt-2 border-t border-slate-800 space-y-2';
+
+          const clubLabel = document.createElement('div');
+          clubLabel.className = 'text-[10px] font-bold text-slate-400';
+          clubLabel.textContent = '1. クラブを選ぶ（任意・指定なしでもOK）';
+          picker.appendChild(clubLabel);
+
+          const clubRow = document.createElement('div');
+          clubRow.className = 'flex flex-wrap gap-1';
+          const clubChoices = [''].concat(clubBag);
+          clubChoices.forEach(c => {
+            const active = st.club === c;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `px-2 py-1 text-[11px] font-mono font-bold border transition ${
+              active
+                ? 'bg-emerald-500 text-[#04110b] border-emerald-400'
+                : 'bg-[#151f2b] hover:bg-slate-800 text-slate-300 border-slate-700'
+            }`;
+            btn.textContent = c || '指定なし';
+            btn.addEventListener('click', () => {
+              st.club = c;
+              renderShotMissEditor(containerEl, stateKey, targetObj, onChange);
+            });
+            clubRow.appendChild(btn);
+          });
+          picker.appendChild(clubRow);
+
+          const typeLabel = document.createElement('div');
+          typeLabel.className = 'text-[10px] font-bold text-slate-400';
+          typeLabel.textContent = '2. ミス内容をタップして追加';
+          picker.appendChild(typeLabel);
+
+          const typeGrid = document.createElement('div');
+          typeGrid.className = 'grid grid-cols-2 gap-1';
+          SHOT_MISS_TYPES.forEach(mt => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'py-1.5 px-2 text-[11px] font-bold text-left bg-[#151f2b] hover:bg-rose-500/20 text-slate-200 hover:text-rose-200 border border-slate-700 hover:border-rose-500/50 transition';
+            btn.textContent = `＋ ${mt.label}`;
+            btn.addEventListener('click', () => {
+              if (!Array.isArray(targetObj.shotMisses)) targetObj.shotMisses = [];
+              targetObj.shotMisses.push({ club: st.club || '', type: mt.value });
+              onChange();
+            });
+            typeGrid.appendChild(btn);
+          });
+          picker.appendChild(typeGrid);
+
+          containerEl.appendChild(picker);
+        }
+      }
+
       function mapWmoCodeToWeather(code) {
         const c = Number(code);
         if (!Number.isFinite(c)) return '';
@@ -1606,6 +2111,8 @@
           wind: '',
           tempC: null,
           windMs: null,
+          greenSpeed: '',
+          greenStimp: null,
           roundMemo: '',
           holes: {},
           marshalMeta: null,
@@ -1627,6 +2134,8 @@
                 wind: typeof obj.wind === 'string' ? obj.wind : '',
                 tempC: typeof obj.tempC === 'number' && Number.isFinite(obj.tempC) ? obj.tempC : null,
                 windMs: typeof obj.windMs === 'number' && Number.isFinite(obj.windMs) ? obj.windMs : null,
+                greenSpeed: typeof obj.greenSpeed === 'string' ? obj.greenSpeed : '',
+                greenStimp: typeof obj.greenStimp === 'number' && Number.isFinite(obj.greenStimp) ? obj.greenStimp : null,
                 roundMemo: typeof obj.roundMemo === 'string' ? obj.roundMemo : '',
                 holes: obj.holes && typeof obj.holes === 'object' ? obj.holes : {},
                 marshalMeta: obj.marshalMeta && typeof obj.marshalMeta === 'object' && Array.isArray(obj.marshalMeta.holes) ? obj.marshalMeta : null,
@@ -1657,12 +2166,17 @@
       function getDraftHole(num) {
         const key = String(num);
         if (!draftMemo.holes[key] || typeof draftMemo.holes[key] !== 'object') {
-          draftMemo.holes[key] = { teeClub: '', approachClub: '', approachDist: '', memo: '', ob: null, penalty: null, bunker: null };
+          draftMemo.holes[key] = { teeClub: '', approachClub: '', approachDist: '', memo: '', ob: null, penalty: null, bunker: null, puttPace: null, puttMiss: '', puttSlope: '', puttLine: '', shotMisses: [] };
         } else {
           if (draftMemo.holes[key].approachDist === undefined) draftMemo.holes[key].approachDist = '';
           if (draftMemo.holes[key].ob === undefined) draftMemo.holes[key].ob = null;
           if (draftMemo.holes[key].penalty === undefined) draftMemo.holes[key].penalty = null;
           if (draftMemo.holes[key].bunker === undefined) draftMemo.holes[key].bunker = null;
+          if (draftMemo.holes[key].puttPace === undefined) draftMemo.holes[key].puttPace = null;
+          if (draftMemo.holes[key].puttMiss === undefined) draftMemo.holes[key].puttMiss = '';
+          if (draftMemo.holes[key].puttSlope === undefined) draftMemo.holes[key].puttSlope = '';
+          if (draftMemo.holes[key].puttLine === undefined) draftMemo.holes[key].puttLine = '';
+          if (!Array.isArray(draftMemo.holes[key].shotMisses)) draftMemo.holes[key].shotMisses = [];
         }
         return draftMemo.holes[key];
       }
@@ -1677,7 +2191,12 @@
           (h.memo && h.memo.trim()) ||
           (typeof h.ob === 'number' && Number.isFinite(h.ob)) ||
           (typeof h.penalty === 'number' && Number.isFinite(h.penalty)) ||
-          (typeof h.bunker === 'number' && Number.isFinite(h.bunker))
+          (typeof h.bunker === 'number' && Number.isFinite(h.bunker)) ||
+          (typeof h.puttPace === 'number' && Number.isFinite(h.puttPace) && h.puttPace > 0) ||
+          Boolean(h.puttMiss) ||
+          Boolean(h.puttSlope) ||
+          Boolean(h.puttLine) ||
+          (Array.isArray(h.shotMisses) && h.shotMisses.length > 0)
         );
       }
 
@@ -1688,7 +2207,7 @@
         }
         const hasRoundMemo = Boolean(draftMemo.roundMemo && draftMemo.roundMemo.trim());
         const hasCourse = Boolean(draftMemo.courseName && draftMemo.courseName.trim());
-        const hasConditions = Boolean(draftMemo.weather || draftMemo.wind || draftMemo.tempC !== null || draftMemo.windMs !== null);
+        const hasConditions = Boolean(draftMemo.weather || draftMemo.wind || draftMemo.tempC !== null || draftMemo.windMs !== null || draftMemo.greenSpeed || draftMemo.greenStimp !== null);
         return { filledHoles, hasRoundMemo, hasCourse, hasConditions, hasAny: filledHoles > 0 || hasRoundMemo || hasCourse || hasConditions };
       }
 
@@ -1706,6 +2225,8 @@
         if (draftMemo.wind) round.wind = draftMemo.wind;
         if (typeof draftMemo.tempC === 'number' && Number.isFinite(draftMemo.tempC)) round.tempC = draftMemo.tempC;
         if (typeof draftMemo.windMs === 'number' && Number.isFinite(draftMemo.windMs)) round.windMs = draftMemo.windMs;
+        if (draftMemo.greenSpeed) round.greenSpeed = draftMemo.greenSpeed;
+        if (typeof draftMemo.greenStimp === 'number' && Number.isFinite(draftMemo.greenStimp)) round.greenStimp = draftMemo.greenStimp;
         if (stats.hasCourse && (!round.courseName || round.courseName === '名称未設定' || round.courseName === '不明')) {
           round.courseName = draftMemo.courseName.trim();
         }
@@ -1736,6 +2257,14 @@
           if (typeof src.ob === 'number' && Number.isFinite(src.ob)) target.ob = src.ob;
           if (typeof src.penalty === 'number' && Number.isFinite(src.penalty)) target.penalty = src.penalty;
           if (typeof src.bunker === 'number' && Number.isFinite(src.bunker)) target.bunker = src.bunker;
+          if (typeof src.puttPace === 'number' && Number.isFinite(src.puttPace) && src.puttPace > 0) target.puttPace = Math.round(src.puttPace);
+          if (src.puttMiss) target.puttMiss = src.puttMiss;
+          if (src.puttSlope) target.puttSlope = src.puttSlope;
+          if (src.puttLine) target.puttLine = src.puttLine;
+          if (Array.isArray(src.shotMisses) && src.shotMisses.length > 0) {
+            const existingMisses = normalizeShotMissList(target.shotMisses);
+            target.shotMisses = existingMisses.concat(normalizeShotMissList(src.shotMisses));
+          }
           if (src.memo && src.memo.trim()) {
             const inc = src.memo.trim();
             const ex = (target.memo || '').trim();
@@ -1815,6 +2344,63 @@
           localStorage.setItem(COURSE_PREF_MAP_KEY, JSON.stringify(map));
           markBackupDirty();
         } catch (_) {}
+      }
+
+      function loadCourseMetaMap() {
+        try {
+          const raw = localStorage.getItem(COURSE_META_KEY);
+          if (raw) {
+            const obj = JSON.parse(raw);
+            if (obj && typeof obj === 'object' && !Array.isArray(obj)) return obj;
+          }
+        } catch (_) {}
+        return {};
+      }
+
+      function saveCourseMetaMap(map) {
+        try {
+          localStorage.setItem(COURSE_META_KEY, JSON.stringify(map));
+          markBackupDirty();
+        } catch (_) {}
+      }
+
+      function sanitizeCourseMeta(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        const diff = Number(raw.difficulty ?? raw.course_diff);
+        const gDiff = Number(raw.greenDiff ?? raw.green_diff);
+        const fwRaw = String(raw.fwWidth ?? raw.fw_width ?? '').trim().toLowerCase();
+        const fwWidth = ['narrow', 'normal', 'wide'].includes(fwRaw) ? fwRaw : '';
+        const crNum = raw.courseRate !== null && raw.courseRate !== undefined && raw.courseRate !== ''
+          ? Number(raw.courseRate)
+          : (raw.course_rate !== null && raw.course_rate !== undefined && raw.course_rate !== '' ? Number(raw.course_rate) : NaN);
+        const cleaned = {
+          difficulty: Number.isFinite(diff) && diff >= 1 && diff <= 5 ? Math.round(diff) : null,
+          greenDiff: Number.isFinite(gDiff) && gDiff >= 1 && gDiff <= 5 ? Math.round(gDiff) : null,
+          fwWidth,
+          courseRate: Number.isFinite(crNum) && crNum >= 55 && crNum <= 82 ? Math.round(crNum * 10) / 10 : null
+        };
+        if (cleaned.difficulty === null && cleaned.greenDiff === null && !cleaned.fwWidth && cleaned.courseRate === null) {
+          return null;
+        }
+        return cleaned;
+      }
+
+      function getCourseMeta(courseName) {
+        const key = normalizeCourseKey(courseName);
+        if (!key || key === 'unnamed') return null;
+        return courseMetaMap[key] || null;
+      }
+
+      function setCourseMeta(courseName, meta) {
+        const key = normalizeCourseKey(courseName);
+        if (!key || key === 'unnamed') return;
+        const cleaned = sanitizeCourseMeta(meta);
+        if (cleaned) {
+          courseMetaMap[key] = cleaned;
+        } else {
+          delete courseMetaMap[key];
+        }
+        saveCourseMetaMap(courseMetaMap);
       }
 
       function guessPrefectureFromCourse(courseName) {
@@ -2043,12 +2629,14 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
       }
 
       let coursePrefMap = loadCoursePrefMap();
+      let courseMetaMap = loadCourseMetaMap();
       let clubBag = loadClubBag();
       let draftMemo = loadDraftMemo();
       let activeDraftHole = 1;
       let clearDraftArmed = false;
       let rounds = loadRounds();
       let activeRoundId = null;
+      let detailScorecardScope = 'group'; // 'group' | 'compe' 
       let homeTab = 'rounds'; // 'rounds' | 'companions' | 'map'
       let expandedCompanion = null;
       let companionSearchQuery = '';
@@ -2735,7 +3323,337 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
               ${puttSeries.length >= 2
                 ? buildLineChartSvg([{ color: '#a78bfa', values: puttSeries, width: 1.8 }], { refLine: 36, refLabel: '36P', labels: puttLabels, height: 100 })
                 : '<div class="py-4 text-center text-[11px] text-slate-500">2ラウンド以上でパット推移グラフを表示します</div>'}
-            </div>`;
+            </div>
+            ${(() => {
+              const gBuckets = [
+                { key: 'easy', label: '易(★1-2)', rounds: 0, puttsSum: 0, h3p: 0, hTot: 0, cls: 'text-emerald-300' },
+                { key: 'mid', label: '普(★3)', rounds: 0, puttsSum: 0, h3p: 0, hTot: 0, cls: 'text-sky-300' },
+                { key: 'hard', label: '難(★4-5)', rounds: 0, puttsSum: 0, h3p: 0, hTot: 0, cls: 'text-rose-300' }
+              ];
+              targetRounds.forEach(r => {
+                const cm = getCourseMeta(r.courseName);
+                if (!cm || !cm.greenDiff) return;
+                const t = roundTotals(r);
+                if (t.totalPutts === null || t.puttCount === 0) return;
+                const b = cm.greenDiff <= 2 ? gBuckets[0] : (cm.greenDiff === 3 ? gBuckets[1] : gBuckets[2]);
+                b.rounds++;
+                b.puttsSum += t.totalPutts;
+                (r.holes || []).forEach(h => {
+                  if (typeof h.putts === 'number' && Number.isFinite(h.putts)) {
+                    b.hTot++;
+                    if (h.putts >= 3) b.h3p++;
+                  }
+                });
+              });
+              const hasAnyG = gBuckets.some(b => b.rounds > 0);
+              if (!hasAnyG) return '';
+              return `
+                <div class="pt-2 border-t border-slate-800 space-y-1.5">
+                  <div class="text-[10px] font-bold text-slate-400">グリーン難易度別の平均パット（3P+率）</div>
+                  <div class="grid grid-cols-3 gap-px bg-slate-800 border border-slate-800 text-center">
+                    ${gBuckets.map(b => {
+                      const avgStr = b.rounds > 0 ? (b.puttsSum / b.rounds).toFixed(1) + 'P' : '-';
+                      const p3Str = b.hTot > 0 ? ((b.h3p / b.hTot) * 100).toFixed(0) + '%' : '-';
+                      return `<div class="bg-[#0b1117] py-1.5 px-1">
+                        <div class="text-[10px] ${b.cls} font-bold">${b.label}</div>
+                        <div class="text-sm font-black font-mono text-white mt-0.5">${avgStr}</div>
+                        <div class="text-[10px] font-mono text-slate-400">${b.rounds > 0 ? `${b.rounds}R / 3P:${p3Str}` : '未記録'}</div>
+                      </div>`;
+                    }).join('')}
+                  </div>
+                </div>`;
+            })()}
+            ${(() => {
+              // ① グリーンスピード別
+              const spBuckets = [
+                { key: 'slow', label: '遅め', rounds: 0, puttsSum: 0, h3p: 0, hTot: 0, stimpSum: 0, stimpCnt: 0, cls: 'text-sky-300' },
+                { key: 'normal', label: '普通', rounds: 0, puttsSum: 0, h3p: 0, hTot: 0, stimpSum: 0, stimpCnt: 0, cls: 'text-emerald-300' },
+                { key: 'fast', label: '速め', rounds: 0, puttsSum: 0, h3p: 0, hTot: 0, stimpSum: 0, stimpCnt: 0, cls: 'text-rose-300' }
+              ];
+              // ② 歩測距離帯別
+              const paceBuckets = [
+                { key: 'p1', label: '〜2歩', min: 1, max: 2, cnt: 0, pSum: 0, p1: 0, p3: 0, short: 0, over: 0 },
+                { key: 'p2', label: '3〜5歩', min: 3, max: 5, cnt: 0, pSum: 0, p1: 0, p3: 0, short: 0, over: 0 },
+                { key: 'p3', label: '6〜9歩', min: 6, max: 9, cnt: 0, pSum: 0, p1: 0, p3: 0, short: 0, over: 0 },
+                { key: 'p4', label: '10歩〜', min: 10, max: 999, cnt: 0, pSum: 0, p1: 0, p3: 0, short: 0, over: 0 }
+              ];
+              // ③ ミス方向集計
+              const missCounts = { ol: 0, o: 0, or: 0, l: 0, ok: 0, r: 0, sl: 0, s: 0, sr: 0 };
+              let missShort = 0, missOver = 0, missLeft = 0, missRight = 0, missTotal = 0;
+              // 掛け合わせ用
+              const speedMiss = { slow: { s: 0, o: 0 }, normal: { s: 0, o: 0 }, fast: { s: 0, o: 0 } };
+              const slopeAgg = {
+                up: { label: '上り', cnt: 0, pSum: 0, p1: 0, p3: 0, short: 0, over: 0 },
+                flat: { label: '平坦', cnt: 0, pSum: 0, p1: 0, p3: 0, short: 0, over: 0 },
+                down: { label: '下り', cnt: 0, pSum: 0, p1: 0, p3: 0, short: 0, over: 0 }
+              };
+              const lineAgg = {
+                hook: { label: 'フック', cnt: 0, pSum: 0, p1: 0, left: 0, right: 0 },
+                straight: { label: '直進', cnt: 0, pSum: 0, p1: 0, left: 0, right: 0 },
+                slice: { label: 'スライス', cnt: 0, pSum: 0, p1: 0, left: 0, right: 0 }
+              };
+              const slopeLineAgg = {
+                'up_hook': { label: '上り×フック', cnt: 0, pSum: 0, p1: 0 },
+                'up_slice': { label: '上り×スライス', cnt: 0, pSum: 0, p1: 0 },
+                'down_hook': { label: '下り×フック', cnt: 0, pSum: 0, p1: 0 },
+                'down_slice': { label: '下り×スライス', cnt: 0, pSum: 0, p1: 0 }
+              };
+
+              targetRounds.forEach(r => {
+                const spKey = r.greenSpeed || '';
+                const spObj = spBuckets.find(b => b.key === spKey) || null;
+                if (spObj) {
+                  const t = roundTotals(r);
+                  if (t.totalPutts !== null && t.puttCount > 0) {
+                    spObj.rounds++;
+                    spObj.puttsSum += t.totalPutts;
+                    if (typeof r.greenStimp === 'number' && Number.isFinite(r.greenStimp)) {
+                      spObj.stimpSum += r.greenStimp;
+                      spObj.stimpCnt++;
+                    }
+                  }
+                }
+                (r.holes || []).forEach(h => {
+                  const hasPutts = typeof h.putts === 'number' && Number.isFinite(h.putts);
+                  if (spObj && hasPutts) {
+                    spObj.hTot++;
+                    if (h.putts >= 3) spObj.h3p++;
+                  }
+                  const mm = getPuttMissMeta(h.puttMiss);
+                  if (mm) {
+                    missCounts[mm.value] = (missCounts[mm.value] || 0) + 1;
+                    if (mm.value !== 'ok') missTotal++;
+                    if (mm.v === 'short') missShort++;
+                    if (mm.v === 'over') missOver++;
+                    if (mm.h === 'left') missLeft++;
+                    if (mm.h === 'right') missRight++;
+                    if (spKey && speedMiss[spKey]) {
+                      if (mm.v === 'short') speedMiss[spKey].s++;
+                      if (mm.v === 'over') speedMiss[spKey].o++;
+                    }
+                  }
+                  const pace = typeof h.puttPace === 'number' && Number.isFinite(h.puttPace) && h.puttPace > 0 ? Math.round(h.puttPace) : null;
+                  if (pace !== null) {
+                    const pb = paceBuckets.find(b => pace >= b.min && pace <= b.max);
+                    if (pb) {
+                      if (hasPutts) {
+                        pb.cnt++;
+                        pb.pSum += h.putts;
+                        if (h.putts <= 1) pb.p1++;
+                        if (h.putts >= 3) pb.p3++;
+                      }
+                      if (mm && mm.v === 'short') pb.short++;
+                      if (mm && mm.v === 'over') pb.over++;
+                    }
+                  }
+                  if (h.puttSlope && slopeAgg[h.puttSlope]) {
+                    const sa = slopeAgg[h.puttSlope];
+                    if (hasPutts) {
+                      sa.cnt++;
+                      sa.pSum += h.putts;
+                      if (h.putts <= 1) sa.p1++;
+                      if (h.putts >= 3) sa.p3++;
+                    }
+                    if (mm && mm.v === 'short') sa.short++;
+                    if (mm && mm.v === 'over') sa.over++;
+                  }
+                  if (h.puttLine && lineAgg[h.puttLine]) {
+                    const la = lineAgg[h.puttLine];
+                    if (hasPutts) {
+                      la.cnt++;
+                      la.pSum += h.putts;
+                      if (h.putts <= 1) la.p1++;
+                    }
+                    if (mm && mm.h === 'left') la.left++;
+                    if (mm && mm.h === 'right') la.right++;
+                  }
+                  if (h.puttSlope && h.puttLine && hasPutts) {
+                    const slKey = `${h.puttSlope}_${h.puttLine}`;
+                    if (slopeLineAgg[slKey]) {
+                      slopeLineAgg[slKey].cnt++;
+                      slopeLineAgg[slKey].pSum += h.putts;
+                      if (h.putts <= 1) slopeLineAgg[slKey].p1++;
+                    }
+                  }
+                });
+              });
+
+              const hasSpeed = spBuckets.some(b => b.rounds > 0);
+              const hasPace = paceBuckets.some(b => b.cnt > 0);
+              const hasMiss = missTotal > 0 || missCounts.ok > 0;
+              const hasSlope = Object.values(slopeAgg).some(s => s.cnt > 0);
+              const hasLine = Object.values(lineAgg).some(l => l.cnt > 0);
+              const hasSlopeLine = Object.values(slopeLineAgg).some(x => x.cnt > 0);
+
+              if (!hasSpeed && !hasPace && !hasMiss && !hasSlope && !hasLine) {
+                return `<div class="pt-2 border-t border-slate-800 text-[10px] text-slate-500">ホール入力やラウンドメモで「グリーンの速さ・歩測距離・ミス方向・傾斜/ライン」を記録すると、詳細パット分析が表示されます。</div>`;
+              }
+
+              const parts = [];
+
+              if (hasSpeed) {
+                parts.push(`
+                  <div class="pt-2 border-t border-slate-800 space-y-1.5">
+                    <div class="text-[10px] font-bold text-slate-400">グリーンスピード別の平均パット（3P+率）</div>
+                    <div class="grid grid-cols-3 gap-px bg-slate-800 border border-slate-800 text-center">
+                      ${spBuckets.map(b => {
+                        const avgStr = b.rounds > 0 ? (b.puttsSum / b.rounds).toFixed(1) + 'P' : '-';
+                        const p3Str = b.hTot > 0 ? ((b.h3p / b.hTot) * 100).toFixed(0) + '%' : '-';
+                        const stStr = b.stimpCnt > 0 ? ` ${(b.stimpSum / b.stimpCnt).toFixed(1)}ft` : '';
+                        return `<div class="bg-[#0b1117] py-1.5 px-1">
+                          <div class="text-[10px] ${b.cls} font-bold">${b.label}${stStr}</div>
+                          <div class="text-sm font-black font-mono text-white mt-0.5">${avgStr}</div>
+                          <div class="text-[10px] font-mono text-slate-400">${b.rounds > 0 ? `${b.rounds}R / 3P:${p3Str}` : '未記録'}</div>
+                        </div>`;
+                      }).join('')}
+                    </div>
+                  </div>`);
+              }
+
+              if (hasPace) {
+                parts.push(`
+                  <div class="pt-2 border-t border-slate-800 space-y-1.5">
+                    <div class="text-[10px] font-bold text-slate-400">歩測距離帯別（1P決定率 / 3P率 / 平均）</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-px bg-slate-800 border border-slate-800 text-center">
+                      ${paceBuckets.map(b => {
+                        const p1Rate = b.cnt > 0 ? ((b.p1 / b.cnt) * 100).toFixed(0) + '%' : '-';
+                        const p3Rate = b.cnt > 0 ? ((b.p3 / b.cnt) * 100).toFixed(0) + '%' : '-';
+                        const avgH = b.cnt > 0 ? (b.pSum / b.cnt).toFixed(2) : '-';
+                        return `<div class="bg-[#0b1117] py-1.5 px-1">
+                          <div class="text-[10px] text-cyan-300 font-bold font-mono">${b.label}</div>
+                          <div class="text-sm font-black font-mono text-emerald-400 mt-0.5">${p1Rate}</div>
+                          <div class="text-[10px] font-mono text-slate-400">${b.cnt > 0 ? `3P:${p3Rate} / ${avgH}P (${b.cnt}H)` : '未記録'}</div>
+                        </div>`;
+                      }).join('')}
+                    </div>
+                  </div>`);
+              }
+
+              if (hasMiss) {
+                const vTot = missShort + missOver;
+                const hTot = missLeft + missRight;
+                const shortPct = vTot > 0 ? (missShort / vTot) * 100 : 0;
+                const overPct = vTot > 0 ? (missOver / vTot) * 100 : 0;
+                const leftPct = hTot > 0 ? (missLeft / hTot) * 100 : 0;
+                const rightPct = hTot > 0 ? (missRight / hTot) * 100 : 0;
+                const maxCell = Math.max(1, ...PUTT_MISS_CELLS.filter(c => c.value !== 'ok').map(c => missCounts[c.value] || 0));
+
+                const crossChips = [];
+                ['up', 'down'].forEach(k => {
+                  const s = slopeAgg[k];
+                  const tot = s.short + s.over;
+                  if (tot >= 2) {
+                    const dom = s.over >= s.short ? `オーバー${Math.round((s.over / tot) * 100)}%` : `ショート${Math.round((s.short / tot) * 100)}%`;
+                    crossChips.push(`${s.label}：${dom}(${tot})`);
+                  }
+                });
+                [['fast', '速めG'], ['slow', '遅めG']].forEach(([k, lbl]) => {
+                  const tot = speedMiss[k].s + speedMiss[k].o;
+                  if (tot >= 2) {
+                    const dom = speedMiss[k].o >= speedMiss[k].s ? `オーバー${Math.round((speedMiss[k].o / tot) * 100)}%` : `ショート${Math.round((speedMiss[k].s / tot) * 100)}%`;
+                    crossChips.push(`${lbl}：${dom}(${tot})`);
+                  }
+                });
+                paceBuckets.forEach(pb => {
+                  const tot = pb.short + pb.over;
+                  if (tot >= 2) {
+                    const dom = pb.over >= pb.short ? `オーバー${Math.round((pb.over / tot) * 100)}%` : `ショート${Math.round((pb.short / tot) * 100)}%`;
+                    crossChips.push(`${pb.label}：${dom}(${tot})`);
+                  }
+                });
+
+                parts.push(`
+                  <div class="pt-2 border-t border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[10px] font-bold text-slate-400">ミス傾向（縦・横・方向分布）</span>
+                      <span class="text-[10px] font-mono text-slate-400">ミス ${missTotal}件 / ●${missCounts.ok}</span>
+                    </div>
+                    ${vTot > 0 ? `
+                      <div class="space-y-0.5">
+                        <div class="flex items-center justify-between text-[10px] font-mono">
+                          <span class="text-sky-300 font-bold">ショート ${shortPct.toFixed(0)}% (${missShort})</span>
+                          <span class="text-rose-300 font-bold">オーバー ${overPct.toFixed(0)}% (${missOver})</span>
+                        </div>
+                        <div class="w-full h-3 flex border border-slate-700 overflow-hidden">
+                          <div style="width:${shortPct.toFixed(1)}%" class="bg-sky-500"></div>
+                          <div style="width:${overPct.toFixed(1)}%" class="bg-rose-500"></div>
+                        </div>
+                      </div>` : ''}
+                    ${hTot > 0 ? `
+                      <div class="space-y-0.5">
+                        <div class="flex items-center justify-between text-[10px] font-mono">
+                          <span class="text-amber-300 font-bold">左(引掛) ${leftPct.toFixed(0)}% (${missLeft})</span>
+                          <span class="text-violet-300 font-bold">右(プッシュ) ${rightPct.toFixed(0)}% (${missRight})</span>
+                        </div>
+                        <div class="w-full h-3 flex border border-slate-700 overflow-hidden">
+                          <div style="width:${leftPct.toFixed(1)}%" class="bg-amber-400"></div>
+                          <div style="width:${rightPct.toFixed(1)}%" class="bg-violet-400"></div>
+                        </div>
+                      </div>` : ''}
+                    <div class="grid grid-cols-3 gap-1 text-center font-mono">
+                      ${PUTT_MISS_CELLS.map(c => {
+                        const n = missCounts[c.value] || 0;
+                        const isCenter = c.value === 'ok';
+                        const intensity = !isCenter && n > 0 ? (n / maxCell) : 0;
+                        const bgCls = isCenter
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                          : (intensity >= 0.7 ? 'bg-rose-500/35 border-rose-400/70 text-white' : intensity > 0 ? 'bg-rose-500/15 border-rose-500/40 text-rose-200' : 'bg-[#0b1117] border-slate-800 text-slate-500');
+                        return `<div class="py-1 px-1 border ${bgCls}">
+                          <div class="text-[10px] leading-tight">${c.label}</div>
+                          <div class="text-xs font-black mt-0.5">${n}</div>
+                        </div>`;
+                      }).join('')}
+                    </div>
+                    ${crossChips.length ? `<div class="flex flex-wrap gap-1 pt-0.5">${crossChips.map(t => `<span class="px-1.5 py-0.5 text-[10px] font-mono bg-[#0b1117] border border-slate-700 text-slate-200">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+                  </div>`);
+              }
+
+              if (hasSlope || hasLine) {
+                parts.push(`
+                  <div class="pt-2 border-t border-slate-800 space-y-2">
+                    <div class="text-[10px] font-bold text-slate-400">傾斜・ライン別（1P率 / 平均パット）</div>
+                    ${hasSlope ? `
+                      <div class="grid grid-cols-3 gap-px bg-slate-800 border border-slate-800 text-center">
+                        ${['up', 'flat', 'down'].map(k => {
+                          const s = slopeAgg[k];
+                          const p1r = s.cnt > 0 ? ((s.p1 / s.cnt) * 100).toFixed(0) + '%' : '-';
+                          const av = s.cnt > 0 ? (s.pSum / s.cnt).toFixed(2) + 'P' : '-';
+                          return `<div class="bg-[#0b1117] py-1.5 px-1">
+                            <div class="text-[10px] text-amber-300 font-bold">${s.label}</div>
+                            <div class="text-sm font-black font-mono text-white mt-0.5">${p1r}</div>
+                            <div class="text-[10px] font-mono text-slate-400">${s.cnt > 0 ? `${av} (${s.cnt}H)` : '未記録'}</div>
+                          </div>`;
+                        }).join('')}
+                      </div>` : ''}
+                    ${hasLine ? `
+                      <div class="grid grid-cols-3 gap-px bg-slate-800 border border-slate-800 text-center">
+                        ${['hook', 'straight', 'slice'].map(k => {
+                          const l = lineAgg[k];
+                          const p1r = l.cnt > 0 ? ((l.p1 / l.cnt) * 100).toFixed(0) + '%' : '-';
+                          const av = l.cnt > 0 ? (l.pSum / l.cnt).toFixed(2) + 'P' : '-';
+                          return `<div class="bg-[#0b1117] py-1.5 px-1">
+                            <div class="text-[10px] text-violet-300 font-bold">${l.label}</div>
+                            <div class="text-sm font-black font-mono text-white mt-0.5">${p1r}</div>
+                            <div class="text-[10px] font-mono text-slate-400">${l.cnt > 0 ? `${av} (${l.cnt}H)` : '未記録'}</div>
+                          </div>`;
+                        }).join('')}
+                      </div>` : ''}
+                    ${hasSlopeLine ? `
+                      <div class="grid grid-cols-2 gap-px bg-slate-800 border border-slate-800 text-center">
+                        ${Object.values(slopeLineAgg).map(x => {
+                          const p1r = x.cnt > 0 ? ((x.p1 / x.cnt) * 100).toFixed(0) + '%' : '-';
+                          const av = x.cnt > 0 ? (x.pSum / x.cnt).toFixed(2) + 'P' : '-';
+                          return `<div class="bg-[#0b1117] py-1.5 px-1">
+                            <div class="text-[10px] text-slate-300 font-bold">${x.label}</div>
+                            <div class="text-xs font-black font-mono text-emerald-300 mt-0.5">${x.cnt > 0 ? `1P:${p1r} / ${av} (${x.cnt}H)` : '未記録'}</div>
+                          </div>`;
+                        }).join('')}
+                      </div>` : ''}
+                  </div>`);
+              }
+
+              return parts.join('');
+            })()}`;
         } else {
           puttsBody.innerHTML = '<div class="text-[11px] text-slate-500 bg-[#0b1117] border border-slate-800 p-3 text-center">パット数の記録がありません</div>';
         }
@@ -2803,7 +3721,244 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
             </div>`;
         }).join('');
 
-        // 5. Course Tracker (normalized course name merging)
+        // 4.4. Shot Miss Telemetry Analysis
+        const missSampleEl = document.getElementById('an-misses-sample');
+        const missBodyEl = document.getElementById('an-misses-body');
+        if (missBodyEl) {
+          const typeMap = {};
+          const clubMap = {};
+          let totalMisses = 0;
+          let missHoleCount = 0;
+          targetRounds.forEach(r => {
+            (r.holes || []).forEach(h => {
+              const sm = normalizeShotMissList(h.shotMisses);
+              if (sm.length === 0) return;
+              missHoleCount++;
+              const sc = Number(h.strokes ?? h.score);
+              const par = Number(h.par);
+              const over = Number.isFinite(sc) && sc > 0 && Number.isFinite(par) && par > 0 ? sc - par : null;
+              const seenTypesInHole = new Set();
+              sm.forEach(item => {
+                totalMisses++;
+                if (!typeMap[item.type]) {
+                  typeMap[item.type] = { type: item.type, count: 0, holeCnt: 0, overSum: 0 };
+                }
+                typeMap[item.type].count++;
+                if (over !== null && !seenTypesInHole.has(item.type)) {
+                  seenTypesInHole.add(item.type);
+                  typeMap[item.type].holeCnt++;
+                  typeMap[item.type].overSum += over;
+                }
+                if (item.club) {
+                  if (!clubMap[item.club]) clubMap[item.club] = { club: item.club, count: 0, byType: {} };
+                  clubMap[item.club].count++;
+                  clubMap[item.club].byType[item.type] = (clubMap[item.club].byType[item.type] || 0) + 1;
+                }
+              });
+            });
+          });
+
+          if (missSampleEl) {
+            missSampleEl.textContent = totalMisses > 0 ? `${totalMisses}件 / ${missHoleCount}H` : '未記録';
+          }
+
+          if (totalMisses === 0) {
+            missBodyEl.innerHTML = `<div class="bg-[#0b1117] border border-slate-800 p-3 text-[11px] text-slate-400 leading-relaxed">ホール入力やラウンドメモの「＋ ミスを追加」で <span class="text-rose-300 font-bold">クラブ × ミス内容</span> を記録すると、スコアを落としている原因ランキングとクラブ別の癖がここに集計されます。</div>`;
+          } else {
+            const rankedTypes = Object.values(typeMap).sort((a, b) => b.count - a.count);
+            const maxCnt = Math.max(1, rankedTypes[0].count);
+            const typeRowsHtml = rankedTypes.slice(0, 7).map((row, idx) => {
+              const meta = getShotMissMeta(row.type);
+              const pct = (row.count / totalMisses) * 100;
+              const barW = Math.max(6, (row.count / maxCnt) * 100);
+              const avgOver = row.holeCnt > 0 ? row.overSum / row.holeCnt : null;
+              const overStr = avgOver !== null ? `${avgOver >= 0 ? '+' : ''}${avgOver.toFixed(1)}打` : '-';
+              const barCls = idx === 0 ? 'bg-rose-500' : (idx === 1 ? 'bg-amber-400' : 'bg-slate-500');
+              return `
+                <div class="space-y-0.5">
+                  <div class="flex items-center justify-between text-[11px] gap-2">
+                    <span class="font-bold text-slate-200 truncate">${escapeHtml(meta ? meta.label : row.type)}</span>
+                    <span class="font-mono text-[10px] text-slate-300 shrink-0">${row.count}回 (${pct.toFixed(0)}%) / 発生H平均 <span class="text-rose-300 font-bold">${overStr}</span></span>
+                  </div>
+                  <div class="w-full h-2.5 bg-[#0b1117] border border-slate-800">
+                    <div style="width:${barW.toFixed(1)}%" class="h-full ${barCls}"></div>
+                  </div>
+                </div>`;
+            }).join('');
+
+            const rankedClubs = Object.values(clubMap).sort((a, b) => b.count - a.count).slice(0, 6);
+            const clubRowsHtml = rankedClubs.length > 0 ? `
+              <div class="pt-2 border-t border-slate-800 space-y-1.5">
+                <div class="text-[10px] font-bold text-slate-400">クラブ別の主なミス傾向</div>
+                <div class="space-y-1">
+                  ${rankedClubs.map(c => {
+                    const topParts = Object.entries(c.byType)
+                      .sort((a, b) => b[1] - a[1])
+                      .slice(0, 3)
+                      .map(([t, n]) => {
+                        const m = getShotMissMeta(t);
+                        return `${m ? m.short : t} ${n}`;
+                      })
+                      .join(' / ');
+                    return `
+                      <div class="bg-[#0b1117] border border-slate-800 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px]">
+                        <span class="font-mono font-extrabold text-emerald-300 shrink-0">${escapeHtml(c.club)} <span class="text-slate-400 font-normal">(${c.count})</span></span>
+                        <span class="font-mono text-[10px] text-slate-200 truncate">${escapeHtml(topParts)}</span>
+                      </div>`;
+                  }).join('')}
+                </div>
+              </div>` : '';
+
+            missBodyEl.innerHTML = `<div class="space-y-2">${typeRowsHtml}</div>${clubRowsHtml}`;
+          }
+        }
+
+        // 4.5. Course Difficulty & Green Difficulty Analysis
+        const diffCovEl = document.getElementById('an-diff-coverage');
+        const diffBodyEl = document.getElementById('an-diff-body');
+        const ratedRounds = targetRounds.filter(r => Boolean(getCourseMeta(r.courseName)));
+        if (diffCovEl) diffCovEl.textContent = `登録済 ${ratedRounds.length}/${targetRounds.length}R`;
+
+        if (diffBodyEl) {
+          if (ratedRounds.length === 0) {
+            const firstCourse = targetRounds[0] ? cleanCourseDisplayName(targetRounds[0].courseName || '') : '';
+            diffBodyEl.innerHTML = `
+              <div class="bg-[#0b1117] border border-dashed border-slate-700 p-3 space-y-2 text-center">
+                <div class="text-[11px] text-slate-300 leading-relaxed">下の「コース別成績」から各コースの難易度（楽天GORA基準）を登録すると、コース難易度別スコア・グリーン難易度別パットを自動分析します。</div>
+                ${firstCourse ? `<button id="btn-an-diff-quick-open" type="button" class="px-3 py-1.5 text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 text-amber-300 transition">「${escapeHtml(firstCourse)}」の難易度を設定する</button>` : ''}
+              </div>`;
+            const qBtn = document.getElementById('btn-an-diff-quick-open');
+            if (qBtn && firstCourse) qBtn.addEventListener('click', () => openCourseMetaModal(firstCourse));
+          } else {
+            const scoreBands = [
+              { label: '易 (★1-2)', rounds: [], cls: 'text-emerald-300' },
+              { label: '普 (★3)', rounds: [], cls: 'text-sky-300' },
+              { label: '難 (★4-5)', rounds: [], cls: 'text-rose-300' }
+            ];
+            const greenBands = [
+              { label: '易 (★1-2)', putts: [], h3p: 0, hTot: 0, cls: 'text-emerald-300' },
+              { label: '普 (★3)', putts: [], h3p: 0, hTot: 0, cls: 'text-sky-300' },
+              { label: '難 (★4-5)', putts: [], h3p: 0, hTot: 0, cls: 'text-rose-300' }
+            ];
+            const fwBands = {
+              narrow: { label: 'FW狭い', hit: 0, tot: 0, overSum: 0, hCnt: 0, cls: 'text-rose-300' },
+              normal: { label: 'FW普通', hit: 0, tot: 0, overSum: 0, hCnt: 0, cls: 'text-sky-300' },
+              wide: { label: 'FW広い', hit: 0, tot: 0, overSum: 0, hCnt: 0, cls: 'text-emerald-300' }
+            };
+            const crDiffs = [];
+
+            targetRounds.forEach(r => {
+              const cm = getCourseMeta(r.courseName);
+              if (!cm) return;
+              const t = roundTotals(r);
+              if (cm.difficulty) {
+                const sb = cm.difficulty <= 2 ? scoreBands[0] : (cm.difficulty === 3 ? scoreBands[1] : scoreBands[2]);
+                sb.rounds.push(t.totalScore);
+              }
+              if (cm.courseRate) {
+                crDiffs.push(t.totalScore - cm.courseRate);
+              }
+              if (cm.greenDiff && t.totalPutts !== null && t.puttCount > 0) {
+                const gb = cm.greenDiff <= 2 ? greenBands[0] : (cm.greenDiff === 3 ? greenBands[1] : greenBands[2]);
+                gb.putts.push(t.totalPutts);
+                (r.holes || []).forEach(h => {
+                  if (typeof h.putts === 'number' && Number.isFinite(h.putts)) {
+                    gb.hTot++;
+                    if (h.putts >= 3) gb.h3p++;
+                  }
+                });
+              }
+              if (cm.fwWidth && fwBands[cm.fwWidth]) {
+                const fb = fwBands[cm.fwWidth];
+                (r.holes || []).forEach(h => {
+                  if (h.par >= 4 && (h.fairway === 'hit' || h.fairway === 'left' || h.fairway === 'right')) {
+                    fb.tot++;
+                    if (h.fairway === 'hit') fb.hit++;
+                    if (h.strokes > 0) { fb.overSum += (h.strokes - h.par); fb.hCnt++; }
+                  }
+                });
+              }
+            });
+
+            const blocksHtml = [];
+            // Smart insight line for Green Difficulty vs Putts
+            const hardG = greenBands[2];
+            const otherGPutts = [...greenBands[0].putts, ...greenBands[1].putts];
+            if (hardG.putts.length > 0 && otherGPutts.length > 0) {
+              const hardAvg = hardG.putts.reduce((a, b) => a + b, 0) / hardG.putts.length;
+              const otherAvg = otherGPutts.reduce((a, b) => a + b, 0) / otherGPutts.length;
+              const gap = hardAvg - otherAvg;
+              blocksHtml.push(`
+                <div class="bg-[#0b1117] border border-violet-500/35 px-3 py-2 text-[11px] text-slate-200 leading-snug">
+                  難グリーン(★4-5)の平均は <span class="font-mono font-bold text-rose-300">${hardAvg.toFixed(1)}P</span>、普通以下は <span class="font-mono font-bold text-emerald-300">${otherAvg.toFixed(1)}P</span>（差 <span class="font-mono font-bold ${gap >= 2 ? 'text-amber-300' : 'text-slate-200'}">${gap >= 0 ? '+' : ''}${gap.toFixed(1)}P</span>）
+                </div>`);
+            }
+
+            if (scoreBands.some(b => b.rounds.length > 0)) {
+              blocksHtml.push(`
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[10px]">
+                    <span class="font-bold text-slate-400">コース難易度別 平均スコア</span>
+                    ${crDiffs.length > 0 ? `<span class="font-mono text-amber-300">CR差平均: +${(crDiffs.reduce((a, b) => a + b, 0) / crDiffs.length).toFixed(1)}</span>` : ''}
+                  </div>
+                  <div class="grid grid-cols-3 gap-px bg-slate-800 border border-slate-800 text-center">
+                    ${scoreBands.map(b => {
+                      const avg = b.rounds.length ? (b.rounds.reduce((a, c) => a + c, 0) / b.rounds.length).toFixed(1) : '-';
+                      const best = b.rounds.length ? Math.min(...b.rounds) : '-';
+                      return `<div class="bg-[#0b1117] py-2 px-1">
+                        <div class="text-[10px] font-bold ${b.cls}">${b.label}</div>
+                        <div class="text-base font-black font-mono text-white mt-0.5">${avg}</div>
+                        <div class="text-[10px] font-mono text-slate-400">${b.rounds.length ? `${b.rounds.length}R / B:${best}` : '未記録'}</div>
+                      </div>`;
+                    }).join('')}
+                  </div>
+                </div>`);
+            }
+
+            if (greenBands.some(b => b.putts.length > 0)) {
+              blocksHtml.push(`
+                <div class="space-y-1">
+                  <div class="text-[10px] font-bold text-slate-400">グリーン難易度別 平均パット（3P+率）</div>
+                  <div class="grid grid-cols-3 gap-px bg-slate-800 border border-slate-800 text-center">
+                    ${greenBands.map(b => {
+                      const avg = b.putts.length ? (b.putts.reduce((a, c) => a + c, 0) / b.putts.length).toFixed(1) + 'P' : '-';
+                      const p3 = b.hTot > 0 ? ((b.h3p / b.hTot) * 100).toFixed(0) + '%' : '-';
+                      return `<div class="bg-[#0b1117] py-2 px-1">
+                        <div class="text-[10px] font-bold ${b.cls}">${b.label}</div>
+                        <div class="text-base font-black font-mono text-white mt-0.5">${avg}</div>
+                        <div class="text-[10px] font-mono text-slate-400">${b.putts.length ? `${b.putts.length}R / 3P:${p3}` : '未記録'}</div>
+                      </div>`;
+                    }).join('')}
+                  </div>
+                </div>`);
+            }
+
+            const fwList = [fwBands.narrow, fwBands.normal, fwBands.wide];
+            if (fwList.some(b => b.tot > 0)) {
+              blocksHtml.push(`
+                <div class="space-y-1">
+                  <div class="text-[10px] font-bold text-slate-400">FWの広さ別 FWキープ率</div>
+                  <div class="grid grid-cols-3 gap-px bg-slate-800 border border-slate-800 text-center">
+                    ${fwList.map(b => {
+                      const pct = b.tot > 0 ? ((b.hit / b.tot) * 100).toFixed(0) + '%' : '-';
+                      const ov = b.hCnt > 0 ? '+' + (b.overSum / b.hCnt).toFixed(2) : '-';
+                      return `<div class="bg-[#0b1117] py-2 px-1">
+                        <div class="text-[10px] font-bold ${b.cls}">${b.label}</div>
+                        <div class="text-base font-black font-mono text-white mt-0.5">${pct}</div>
+                        <div class="text-[10px] font-mono text-slate-400">${b.tot > 0 ? `${b.tot}H / ${ov}` : '未記録'}</div>
+                      </div>`;
+                    }).join('')}
+                  </div>
+                </div>`);
+            }
+
+            diffBodyEl.innerHTML = blocksHtml.length > 0
+              ? blocksHtml.join('')
+              : '<div class="text-[11px] text-slate-400 bg-[#0b1117] border border-slate-800 p-3 text-center">難易度やパット記録が溜まるとここに比較が表示されます</div>';
+          }
+        }
+
+        // 5. Course Tracker (normalized course name merging + 1-tap difficulty edit)
         const courseMap = new Map();
         targetRounds.forEach(r => {
           const rawName = (r.courseName || '名称未設定').trim();
@@ -2826,17 +3981,35 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         })).sort((a, b) => b.count - a.count || a.best - b.best);
         const periodLabels = { '5': '直近5R', '12': '直近12R', 'year': '今年', 'all': '全期間' };
         document.getElementById('an-courses-count').textContent = `${courseList.length}コース（${periodLabels[analysisPeriod] || ''}）`;
-        document.getElementById('an-courses-list').innerHTML = courseList.map(c => `
-          <div class="px-3 py-2 flex items-center justify-between gap-2">
-            <div class="min-w-0">
+        const coursesListEl = document.getElementById('an-courses-list');
+        coursesListEl.innerHTML = '';
+        const fwShortLabel = { narrow: 'FW狭', normal: 'FW普', wide: 'FW広' };
+        courseList.forEach(c => {
+          const cm = getCourseMeta(c.name);
+          const badges = [];
+          if (cm && cm.difficulty) badges.push(`<span class="px-1 py-px bg-amber-500/15 border border-amber-500/40 text-amber-300">難★${cm.difficulty}</span>`);
+          if (cm && cm.greenDiff) badges.push(`<span class="px-1 py-px bg-violet-500/15 border border-violet-500/40 text-violet-300">G★${cm.greenDiff}</span>`);
+          if (cm && cm.fwWidth && fwShortLabel[cm.fwWidth]) badges.push(`<span class="px-1 py-px bg-sky-500/15 border border-sky-500/40 text-sky-300">${fwShortLabel[cm.fwWidth]}</span>`);
+          if (cm && cm.courseRate) badges.push(`<span class="px-1 py-px bg-slate-800 border border-slate-700 text-slate-300">CR${cm.courseRate}</span>`);
+
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-800/50 transition';
+          row.innerHTML = `
+            <div class="min-w-0 flex-1">
               <div class="text-xs font-bold text-slate-100 truncate">${escapeHtml(c.name)}</div>
-              <div class="text-[10px] font-mono text-slate-400">${c.count}回プレー</div>
+              <div class="text-[10px] font-mono text-slate-400 mt-0.5 flex items-center gap-1 flex-wrap">
+                <span>${c.count}回</span>
+                ${badges.length > 0 ? badges.join('') : '<span class="text-amber-300/80">難易度未設定 ›</span>'}
+              </div>
             </div>
             <div class="flex items-center gap-3 shrink-0 font-mono text-right">
-              <div><div class="text-[10px] text-slate-500">AVG</div><div class="text-xs font-bold text-slate-200">${c.avg.toFixed(1)}</div></div>
+              <div><div class="text-[10px] text-slate-400">AVG</div><div class="text-xs font-bold text-slate-200">${c.avg.toFixed(1)}</div></div>
               <div><div class="text-[10px] text-emerald-400/80">BEST</div><div class="text-xs font-black text-emerald-300">${c.best}</div></div>
-            </div>
-          </div>`).join('');
+            </div>`;
+          row.addEventListener('click', () => openCourseMetaModal(c.name));
+          coursesListEl.appendChild(row);
+        });
       }
 
       function renderHomeTab() {
@@ -3502,6 +4675,9 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         if (!round) return renderHome();
 
         const enteringFromHome = activeRoundId === null;
+        if (activeRoundId !== roundId) {
+          detailScorecardScope = 'group';
+        }
         if (enteringFromHome) {
           savedHomeScrollY = window.scrollY || window.pageYOffset || 0;
           shouldRestoreHomeScroll = true;
@@ -3543,14 +4719,19 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           const windOpt = getWindOption(round.wind);
           const hasTemp = typeof round.tempC === 'number' && Number.isFinite(round.tempC);
           const hasWindMs = typeof round.windMs === 'number' && Number.isFinite(round.windMs);
-          if (wOpt || windOpt || hasTemp || hasWindMs) {
+          const gsOpt = getGreenSpeedOption(round.greenSpeed);
+          const hasStimp = typeof round.greenStimp === 'number' && Number.isFinite(round.greenStimp);
+          if (wOpt || windOpt || hasTemp || hasWindMs || gsOpt || hasStimp) {
             const weatherHtml = wOpt
               ? `<span class="px-2 py-0.5 text-[11px] font-bold border ${wOpt.badgeClass}">${wOpt.icon} ${wOpt.label}${hasTemp ? ` ${round.tempC}℃` : ''}</span>`
               : (hasTemp ? `<span class="px-2 py-0.5 text-[11px] font-mono border border-slate-700 text-slate-200">${round.tempC}℃</span>` : '');
             const windHtml = windOpt
               ? `<span class="px-2 py-0.5 text-[11px] font-bold border ${windOpt.badgeClass}">風：${windOpt.label}${hasWindMs ? ` (${round.windMs}m/s)` : ''}</span>`
               : (hasWindMs ? `<span class="px-2 py-0.5 text-[11px] font-mono border border-slate-700 text-slate-200">風速 ${round.windMs}m/s</span>` : '');
-            condBar.innerHTML = `<div class="flex items-center gap-1.5 flex-wrap"><span class="text-[10px] font-bold tracking-wider text-slate-400 mr-0.5">COND</span>${weatherHtml}${windHtml}</div><span class="text-[10px] text-slate-500 shrink-0">変更</span>`;
+            const greenHtml = gsOpt
+              ? `<span class="px-2 py-0.5 text-[11px] font-bold border ${gsOpt.badgeClass}">${gsOpt.label}${hasStimp ? ` ${round.greenStimp.toFixed(1)}ft` : ''}</span>`
+              : (hasStimp ? `<span class="px-2 py-0.5 text-[11px] font-mono border border-slate-700 text-cyan-300">G ${round.greenStimp.toFixed(1)}ft</span>` : '');
+            condBar.innerHTML = `<div class="flex items-center gap-1.5 flex-wrap"><span class="text-[10px] font-bold tracking-wider text-slate-400 mr-0.5">COND</span>${weatherHtml}${windHtml}${greenHtml}</div><span class="text-[10px] text-slate-500 shrink-0">変更</span>`;
           } else {
             condBar.innerHTML = `<div class="flex items-center gap-1.5 text-[11px] text-slate-500"><span class="text-[10px] font-bold tracking-wider text-slate-500">COND</span><span>天気・風：未設定</span></div><span class="text-[10px] text-emerald-400/80 shrink-0">＋ 設定</span>`;
           }
@@ -3626,7 +4807,35 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           map.get(h.halfName).push({ hole: h, idx });
         });
 
-        const compsWithHoles = comps.filter(c => Array.isArray(c.holes) && c.holes.length > 0);
+        const compeResults = Array.isArray(round.compeResults) ? round.compeResults : [];
+        const compeOthersWithHoles = compeResults.filter(p => p && p.name !== round.playerName && Array.isArray(p.holes) && p.holes.length > 0);
+        const hasCompeHoles = compeOthersWithHoles.length > 0;
+        if (!hasCompeHoles) detailScorecardScope = 'group';
+
+        if (hasCompeHoles) {
+          const scopeBar = document.createElement('div');
+          scopeBar.className = 'bg-[#0f161e] border border-slate-800 px-3 py-2 flex items-center justify-between gap-2';
+          scopeBar.innerHTML = `
+            <span class="text-[10px] font-mono font-bold tracking-wider text-slate-400">SCORECARD</span>
+            <div class="grid grid-cols-2 gap-1">
+              <button type="button" data-scope="group" class="px-2.5 py-1 text-[11px] font-bold border transition ${detailScorecardScope === 'group' ? 'bg-emerald-500 text-[#04110b] border-emerald-400' : 'bg-[#151f2b] text-slate-300 border-slate-700 hover:bg-slate-800'}">同組のみ</button>
+              <button type="button" data-scope="compe" class="px-2.5 py-1 text-[11px] font-bold border transition ${detailScorecardScope === 'compe' ? 'bg-amber-400 text-[#04110b] border-amber-300' : 'bg-[#151f2b] text-slate-300 border-slate-700 hover:bg-slate-800'}">コンペ全員（${compeResults.length}名）</button>
+            </div>
+          `;
+          scopeBar.querySelectorAll('[data-scope]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const nextScope = btn.dataset.scope;
+              if (nextScope === detailScorecardScope) return;
+              detailScorecardScope = nextScope;
+              renderDetail(activeRoundId);
+            });
+          });
+          sections.appendChild(scopeBar);
+        }
+
+        const compsWithHoles = detailScorecardScope === 'compe'
+          ? compeOthersWithHoles
+          : comps.filter(c => Array.isArray(c.holes) && c.holes.length > 0);
         const shortName = (full) => {
           const s = (full || '').trim();
           const first = s.split(/\s+/)[0];
@@ -3699,7 +4908,21 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
             const obTag = hole.ob > 0 ? `<span class="text-rose-400 font-bold">OB${hole.ob}</span>` : '';
             const penaTag = hole.penalty > 0 ? `<span class="text-orange-400 font-bold">ペナ${hole.penalty}</span>` : '';
             const bunkerTag = hole.bunker > 0 ? `<span class="text-amber-300 font-bold">バンカー${hole.bunker}</span>` : '';
-            const microTags = [fwTag, girTag, obTag, penaTag, bunkerTag].filter(Boolean).join(' ');
+            const paceTag = typeof hole.puttPace === 'number' && Number.isFinite(hole.puttPace) && hole.puttPace > 0
+              ? `<span class="text-cyan-300 font-mono">${hole.puttPace}歩</span>` : '';
+            const missMeta = getPuttMissMeta(hole.puttMiss);
+            const missTag = missMeta && missMeta.value !== 'ok'
+              ? `<span class="text-rose-300 font-bold">${missMeta.label.split(' ')[0]}</span>` : '';
+            const smList = normalizeShotMissList(hole.shotMisses);
+            const shotMissTag = smList.length > 0
+              ? (() => {
+                  const first = smList[0];
+                  const smMeta = getShotMissMeta(first.type);
+                  const lbl = `${first.club ? first.club : ''}${smMeta ? smMeta.short : first.type}${smList.length > 1 ? '+' + (smList.length - 1) : ''}`;
+                  return `<span class="text-rose-400 font-bold">${escapeHtml(lbl)}</span>`;
+                })()
+              : '';
+            const microTags = [fwTag, girTag, obTag, penaTag, bunkerTag, shotMissTag, paceTag, missTag].filter(Boolean).join(' ');
 
             const approachPart = hole.approachClub && hole.approachDist
               ? `${escapeHtml(hole.approachClub)}(${escapeHtml(hole.approachDist)})`
@@ -3767,7 +4990,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           const grandStrokes = round.holes.reduce((s, h) => s + h.strokes, 0);
           const grandHasPutts = round.holes.some(h => h.putts !== null && h.putts !== undefined);
           const grandPutts = round.holes.reduce((s, h) => s + (h.putts || 0), 0);
-          const allCompsForTotal = comps.filter(c => (Array.isArray(c.holes) && c.holes.length > 0) || (typeof c.totalScore === 'number'));
+          const allCompsForTotal = detailScorecardScope === 'compe' ? compeOthersWithHoles : comps.filter(c => (Array.isArray(c.holes) && c.holes.length > 0) || (typeof c.totalScore === 'number'));
           const fmtDiff = (val, parVal) => {
             if (typeof val !== 'number') return '';
             const d = val - parVal;
@@ -3861,34 +5084,96 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           sections.appendChild(totalCard);
         }
 
-        // Optional bonus: Full Competition Leaderboard
+        // Optional bonus: Full Competition Leaderboard (with 1-tap hole-by-hole expansion)
         const compeSec = document.getElementById('detail-compe-section');
         const compeList = document.getElementById('detail-compe-list');
-        const compeResults = Array.isArray(round.compeResults) ? round.compeResults : [];
         if (compeResults.length > 0) {
           compeSec.classList.remove('hidden');
-          compeList.classList.add('hidden');
+          if (enteringFromHome) compeList.classList.add('hidden');
           document.getElementById('compe-header-title').innerHTML =
-            `<i data-lucide="trophy" class="w-3.5 h-3.5 text-amber-500"></i> コンペ全体順位（${compeResults.length}名・おまけ）`;
-          compeList.innerHTML = compeResults.map((p, i) => {
+            `<i data-lucide="trophy" class="w-3.5 h-3.5 text-amber-500"></i> コンペ全体順位（${compeResults.length}名${hasCompeHoles ? '・タップで18H表示' : '・おまけ'}）`;
+          compeList.innerHTML = '';
+          compeResults.forEach((p, i) => {
             const isMe = p.name === round.playerName;
             const isGroup = comps.some(c => c.name === p.name);
+            const playerHoles = Array.isArray(p.holes) && p.holes.length > 0
+              ? p.holes
+              : (isMe ? round.holes.map(h => h.strokes) : null);
             const tag = isMe
               ? '<span class="ml-1.5 px-1.5 py-0.5 bg-emerald-500 text-[#04110b] text-[10px] font-extrabold">自分</span>'
               : isGroup
                 ? '<span class="ml-1.5 px-1.5 py-0.5 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">同組</span>'
                 : '';
-            return `
-              <div class="px-4 py-2 flex items-center justify-between ${isMe ? 'bg-emerald-500/15 font-bold' : ''}">
+
+            const wrap = document.createElement('div');
+            if (playerHoles && playerHoles.length > 0) {
+              const rowBtn = document.createElement('button');
+              rowBtn.type = 'button';
+              rowBtn.className = `w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-slate-800/60 transition ${isMe ? 'bg-emerald-500/15 font-bold' : ''}`;
+              rowBtn.innerHTML = `
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="w-6 text-slate-400 font-semibold">${i + 1}位</span>
+                  <span class="w-6 text-slate-400 font-semibold font-mono">${i + 1}位</span>
                   <span class="text-slate-200 truncate">${escapeHtml(p.name)}</span>
                   ${tag}
                 </div>
-                <span class="font-bold font-mono text-white shrink-0">${p.totalScore}</span>
-              </div>
-            `;
-          }).join('');
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="font-bold font-mono text-white">${p.totalScore}</span>
+                  <span class="compe-caret text-slate-400 text-[10px] font-mono">▾</span>
+                </div>
+              `;
+
+              const detailPanel = document.createElement('div');
+              detailPanel.className = 'hidden bg-[#080c10] border-t border-slate-800/80 px-3 py-2.5 space-y-2';
+              detailPanel.innerHTML = groups.map(([halfName, items]) => {
+                const halfSum = items.reduce((s, x) => {
+                  const v = playerHoles[x.idx];
+                  return typeof v === 'number' ? s + v : s;
+                }, 0);
+                const cells = items.map(x => {
+                  const s = playerHoles[x.idx];
+                  const badgeHtml = typeof s === 'number'
+                    ? `<span class="score-badge ${badgeClassFor(s, x.hole.par)}">${s}</span>`
+                    : '<span class="text-slate-600">-</span>';
+                  return `
+                    <div class="flex flex-col items-center gap-0.5 py-1 bg-[#0f161e] border border-slate-800/80">
+                      <span class="text-[10px] font-mono text-slate-400 leading-none">${x.hole.holeNumber}</span>
+                      <div class="leading-none">${badgeHtml}</div>
+                    </div>
+                  `;
+                }).join('');
+                return `
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between text-[10px] font-mono">
+                      <span class="text-emerald-400 font-bold">${escapeHtml(halfName)}</span>
+                      <span class="text-slate-300 font-bold">計 ${halfSum}</span>
+                    </div>
+                    <div class="grid grid-cols-9 gap-px">${cells}</div>
+                  </div>
+                `;
+              }).join('');
+
+              rowBtn.addEventListener('click', () => {
+                const isHidden = detailPanel.classList.toggle('hidden');
+                const caret = rowBtn.querySelector('.compe-caret');
+                if (caret) caret.textContent = isHidden ? '▾' : '▴';
+              });
+
+              wrap.appendChild(rowBtn);
+              wrap.appendChild(detailPanel);
+            } else {
+              wrap.innerHTML = `
+                <div class="px-4 py-2 flex items-center justify-between ${isMe ? 'bg-emerald-500/15 font-bold' : ''}">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-6 text-slate-400 font-semibold font-mono">${i + 1}位</span>
+                    <span class="text-slate-200 truncate">${escapeHtml(p.name)}</span>
+                    ${tag}
+                  </div>
+                  <span class="font-bold font-mono text-white shrink-0">${p.totalScore}</span>
+                </div>
+              `;
+            }
+            compeList.appendChild(wrap);
+          });
           if (window.lucide) lucide.createIcons();
         } else {
           compeSec.classList.add('hidden');
@@ -4017,8 +5302,25 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         clearBtn.addEventListener('click', () => setHolePutts(null));
         container.appendChild(clearBtn);
 
+        renderPuttDetailControls({
+          summary: 'putt-detail-summary',
+          paceReadout: 'putt-pace-readout',
+          pace: 'putt-modal-pace',
+          missReadout: 'putt-miss-readout',
+          miss: 'putt-modal-miss',
+          slope: 'putt-modal-slope',
+          line: 'putt-modal-line'
+        }, hole, () => {
+          saveRounds();
+          renderPuttModalContent();
+        });
+
         renderHoleHazardCounters(document.getElementById('putt-modal-hazards'), hole, (key, val) => {
           hole[key] = val;
+          saveRounds();
+          renderPuttModalContent();
+        });
+        renderShotMissEditor(document.getElementById('putt-modal-shot-misses'), 'putt', hole, () => {
           saveRounds();
           renderPuttModalContent();
         });
@@ -4281,6 +5583,17 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           renderDraftMemoModal();
           updateDraftMemoBar();
         });
+        renderConditionChipGroup('draft-green-speed-chips', GREEN_SPEED_OPTIONS, draftMemo.greenSpeed, (val) => {
+          draftMemo.greenSpeed = val;
+          saveDraftMemo();
+          renderDraftMemoModal();
+          updateDraftMemoBar();
+        });
+        const draftStimpEl = document.getElementById('draft-green-stimp');
+        if (draftStimpEl && document.activeElement !== draftStimpEl) {
+          draftStimpEl.value = typeof draftMemo.greenStimp === 'number' && Number.isFinite(draftMemo.greenStimp)
+            ? String(draftMemo.greenStimp) : '';
+        }
 
         const st = getDraftStats();
         document.getElementById('draft-filled-count').textContent = `${st.filledHoles}/18H 記録済`;
@@ -4381,6 +5694,25 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
 
         renderHoleHazardCounters(document.getElementById('draft-hole-hazards'), holeData, (key, val) => {
           holeData[key] = val;
+          saveDraftMemo();
+          renderDraftMemoModal();
+          updateDraftMemoBar();
+        });
+        renderShotMissEditor(document.getElementById('draft-hole-shot-misses'), 'draft', holeData, () => {
+          saveDraftMemo();
+          renderDraftMemoModal();
+          updateDraftMemoBar();
+        });
+
+        renderPuttDetailControls({
+          summary: 'draft-putt-detail-summary',
+          paceReadout: 'draft-putt-pace-readout',
+          pace: 'draft-putt-pace',
+          missReadout: 'draft-putt-miss-readout',
+          miss: 'draft-putt-miss',
+          slope: 'draft-putt-slope',
+          line: 'draft-putt-line'
+        }, holeData, () => {
           saveDraftMemo();
           renderDraftMemoModal();
           updateDraftMemoBar();
@@ -5356,6 +6688,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
       });
       let editMetaWeather = '';
       let editMetaWind = '';
+      let editMetaGreenSpeed = '';
 
       function openEditRoundMetaModal() {
         const round = rounds.find(r => r.id === activeRoundId);
@@ -5367,8 +6700,10 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         document.getElementById('edit-player-name-input').value = round.playerName || '';
         editMetaWeather = round.weather || '';
         editMetaWind = round.wind || '';
+        editMetaGreenSpeed = round.greenSpeed || '';
         document.getElementById('edit-temp-input').value = typeof round.tempC === 'number' && Number.isFinite(round.tempC) ? String(round.tempC) : '';
         document.getElementById('edit-wind-ms-input').value = typeof round.windMs === 'number' && Number.isFinite(round.windMs) ? String(round.windMs) : '';
+        document.getElementById('edit-green-stimp-input').value = typeof round.greenStimp === 'number' && Number.isFinite(round.greenStimp) ? String(round.greenStimp) : '';
         const refreshEditChips = () => {
           renderConditionChipGroup('edit-weather-chips', WEATHER_OPTIONS, editMetaWeather, (val) => {
             editMetaWeather = val;
@@ -5376,6 +6711,10 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           });
           renderConditionChipGroup('edit-wind-chips', WIND_OPTIONS, editMetaWind, (val) => {
             editMetaWind = val;
+            refreshEditChips();
+          });
+          renderConditionChipGroup('edit-green-speed-chips', GREEN_SPEED_OPTIONS, editMetaGreenSpeed, (val) => {
+            editMetaGreenSpeed = val;
             refreshEditChips();
           });
         };
@@ -5400,6 +6739,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         const newPlayer = document.getElementById('edit-player-name-input').value.trim();
         const rawTemp = document.getElementById('edit-temp-input').value.trim();
         const rawWindMs = document.getElementById('edit-wind-ms-input').value.trim();
+        const rawStimp = document.getElementById('edit-green-stimp-input').value.trim();
         if (!newCourse) {
           showToast('ゴルフ場名を入力してください');
           return;
@@ -5411,6 +6751,9 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         round.wind = editMetaWind || '';
         round.tempC = rawTemp !== '' && Number.isFinite(Number(rawTemp)) ? Number(rawTemp) : null;
         round.windMs = rawWindMs !== '' && Number.isFinite(Number(rawWindMs)) ? Number(rawWindMs) : null;
+        round.greenSpeed = editMetaGreenSpeed || '';
+        const parsedStimp = Number(rawStimp);
+        round.greenStimp = rawStimp !== '' && Number.isFinite(parsedStimp) && parsedStimp >= 5 && parsedStimp <= 15 ? parsedStimp : null;
         setCoursePrefecture(newCourse, newPref);
         saveRounds();
         document.getElementById('modal-edit-round-meta').classList.add('hidden');
@@ -5581,7 +6924,8 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
 
         const allEntries = Object.entries(lastParsed.playerScores).map(([name, hList]) => ({
           name,
-          totalScore: hList.reduce((s, h) => s + h.strokes, 0)
+          totalScore: hList.reduce((s, h) => s + h.strokes, 0),
+          holes: hList.map(h => h.strokes)
         })).sort((a, b) => a.totalScore - b.totalScore);
 
         const newRound = {
@@ -5881,6 +7225,13 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         saveDraftMemo();
         updateDraftMemoBar();
         renderDraftCourseHistory();
+      });
+      document.getElementById('draft-green-stimp').addEventListener('input', (e) => {
+        const raw = e.target.value.trim();
+        const num = Number(raw);
+        draftMemo.greenStimp = raw !== '' && Number.isFinite(num) && num >= 5 && num <= 15 ? num : null;
+        saveDraftMemo();
+        updateDraftMemoBar();
       });
       document.getElementById('draft-round-memo').addEventListener('input', (e) => {
         draftMemo.roundMemo = e.target.value;
@@ -6209,6 +7560,146 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
         });
       })();
 
+      // Course Difficulty Profile Modal logic
+      let editingCourseMetaName = '';
+      let editingCourseMetaDraft = { difficulty: null, greenDiff: null, fwWidth: '', courseRate: null };
+
+      function renderCourseMetaModalChips() {
+        const diffWrap = document.getElementById('cm-diff-chips');
+        const greenWrap = document.getElementById('cm-green-chips');
+        const fwWrap = document.getElementById('cm-fw-chips');
+        const diffLbl = document.getElementById('cm-diff-label');
+        const greenLbl = document.getElementById('cm-green-label');
+        const fwLbl = document.getElementById('cm-fw-label');
+        const starLabels = ['', '★1 易', '★2', '★3 普', '★4', '★5 難'];
+        const fwOpts = [
+          { val: 'narrow', label: '狭い' },
+          { val: 'normal', label: '普通' },
+          { val: 'wide', label: '広い' }
+        ];
+
+        if (diffLbl) diffLbl.textContent = editingCourseMetaDraft.difficulty ? starLabels[editingCourseMetaDraft.difficulty] : '未設定';
+        if (greenLbl) greenLbl.textContent = editingCourseMetaDraft.greenDiff ? starLabels[editingCourseMetaDraft.greenDiff] : '未設定';
+        const fwHit = fwOpts.find(o => o.val === editingCourseMetaDraft.fwWidth);
+        if (fwLbl) fwLbl.textContent = fwHit ? fwHit.label : '未設定';
+
+        if (diffWrap) {
+          diffWrap.innerHTML = '';
+          for (let v = 1; v <= 5; v++) {
+            const sel = editingCourseMetaDraft.difficulty === v;
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `py-2 text-[11px] font-mono font-bold border transition ${sel ? 'bg-amber-400 text-[#04110b] border-amber-300' : 'bg-[#151f2b] hover:bg-slate-800 text-slate-200 border-slate-700'}`;
+            b.textContent = starLabels[v];
+            b.addEventListener('click', () => {
+              editingCourseMetaDraft.difficulty = sel ? null : v;
+              renderCourseMetaModalChips();
+            });
+            diffWrap.appendChild(b);
+          }
+        }
+
+        if (greenWrap) {
+          greenWrap.innerHTML = '';
+          for (let v = 1; v <= 5; v++) {
+            const sel = editingCourseMetaDraft.greenDiff === v;
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `py-2 text-[11px] font-mono font-bold border transition ${sel ? 'bg-violet-400 text-[#04110b] border-violet-300' : 'bg-[#151f2b] hover:bg-slate-800 text-slate-200 border-slate-700'}`;
+            b.textContent = starLabels[v];
+            b.addEventListener('click', () => {
+              editingCourseMetaDraft.greenDiff = sel ? null : v;
+              renderCourseMetaModalChips();
+            });
+            greenWrap.appendChild(b);
+          }
+        }
+
+        if (fwWrap) {
+          fwWrap.innerHTML = '';
+          fwOpts.forEach(opt => {
+            const sel = editingCourseMetaDraft.fwWidth === opt.val;
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `py-2 text-xs font-bold border transition ${sel ? 'bg-sky-400 text-[#04110b] border-sky-300' : 'bg-[#151f2b] hover:bg-slate-800 text-slate-200 border-slate-700'}`;
+            b.textContent = opt.label;
+            b.addEventListener('click', () => {
+              editingCourseMetaDraft.fwWidth = sel ? '' : opt.val;
+              renderCourseMetaModalChips();
+            });
+            fwWrap.appendChild(b);
+          });
+        }
+      }
+
+      function openCourseMetaModal(courseName) {
+        editingCourseMetaName = String(courseName || '').trim();
+        if (!editingCourseMetaName) return;
+        const cur = getCourseMeta(editingCourseMetaName) || { difficulty: null, greenDiff: null, fwWidth: '', courseRate: null };
+        editingCourseMetaDraft = { ...cur };
+        const nameEl = document.getElementById('cm-course-name');
+        const linkEl = document.getElementById('cm-gora-link');
+        const crEl = document.getElementById('cm-course-rate');
+        const bulkEl = document.getElementById('cm-bulk-json-input');
+        if (nameEl) nameEl.textContent = editingCourseMetaName;
+        if (linkEl) linkEl.href = `${API_SCHEME}search.gora.golf.rakuten.co.jp/?menu=srch&act=disp&freeword=${encodeURIComponent(editingCourseMetaName)}`;
+        if (crEl) crEl.value = cur.courseRate !== null && cur.courseRate !== undefined ? String(cur.courseRate) : '';
+        if (bulkEl) bulkEl.value = '';
+        renderCourseMetaModalChips();
+        document.getElementById('modal-course-meta').classList.remove('hidden');
+      }
+
+      function closeCourseMetaModal() {
+        document.getElementById('modal-course-meta').classList.add('hidden');
+      }
+
+      document.getElementById('btn-close-course-meta').addEventListener('click', closeCourseMetaModal);
+      document.getElementById('btn-cm-clear').addEventListener('click', () => {
+        if (!editingCourseMetaName) return;
+        setCourseMeta(editingCourseMetaName, null);
+        closeCourseMetaModal();
+        if (homeTab === 'analysis') renderAnalysisView();
+        showToast(`${editingCourseMetaName} の難易度設定をクリアしました`);
+      });
+      document.getElementById('btn-cm-save').addEventListener('click', () => {
+        if (!editingCourseMetaName) return;
+        const crRaw = document.getElementById('cm-course-rate').value.trim();
+        editingCourseMetaDraft.courseRate = crRaw !== '' ? Number(crRaw) : null;
+        setCourseMeta(editingCourseMetaName, editingCourseMetaDraft);
+        closeCourseMetaModal();
+        if (homeTab === 'analysis') renderAnalysisView();
+        showToast(`${editingCourseMetaName} の難易度を保存しました`);
+      });
+      document.getElementById('btn-cm-bulk-apply').addEventListener('click', () => {
+        const raw = document.getElementById('cm-bulk-json-input').value.trim();
+        if (!raw) {
+          showToast('JSONを貼り付けてください');
+          return;
+        }
+        try {
+          const parsed = extractJsonObject(raw);
+          const list = Array.isArray(parsed) ? parsed : [parsed];
+          let count = 0;
+          list.forEach(item => {
+            if (!item || typeof item !== 'object') return;
+            const name = String(item.course_name || item.courseName || item.name || '').trim();
+            if (!name) return;
+            const cleaned = sanitizeCourseMeta(item);
+            if (cleaned) {
+              courseMetaMap[normalizeCourseKey(name)] = cleaned;
+              count++;
+            }
+          });
+          if (count === 0) throw new Error();
+          saveCourseMetaMap(courseMetaMap);
+          closeCourseMetaModal();
+          if (homeTab === 'analysis') renderAnalysisView();
+          showToast(`${count}コース分の難易度を一括登録しました`);
+        } catch (_) {
+          showToast('JSON形式を確認してください');
+        }
+      });
+
       // Companion sort toggle, rename modal, and Analysis section-jump listeners
       document.getElementById('btn-comp-sort-count').addEventListener('click', () => {
         if (companionSort === 'count') return;
@@ -6251,6 +7742,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           companionPhotos,
           clubBag,
           coursePrefMap,
+          courseMetaMap,
           defaultPlayer: loadDefaultPlayerName()
         };
         const fileName = `golf_scores_${new Date().toISOString().slice(0, 10)}.json`;
@@ -6301,7 +7793,7 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
 
       function executeBackupRestore(payload, mode) {
         if (!payload) return;
-        const { incomingRounds, incomingPhotos, incomingClubBag, incomingPrefMap, incomingDefaultPlayer } = payload;
+        const { incomingRounds, incomingPhotos, incomingClubBag, incomingPrefMap, incomingCourseMeta, incomingDefaultPlayer } = payload;
         if (mode === 'merge') {
           const existingIds = new Set(rounds.map(r => r.id));
           const existingKeys = new Set(rounds.map(r => `${normalizeDateKey(r.playDate)}__${(r.courseName || '').trim()}`));
@@ -6327,6 +7819,13 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
             });
             saveCoursePrefMap(coursePrefMap);
           }
+          if (incomingCourseMeta) {
+            Object.entries(incomingCourseMeta).forEach(([k, v]) => {
+              const cleaned = sanitizeCourseMeta(v);
+              if (cleaned && !courseMetaMap[k]) courseMetaMap[k] = cleaned;
+            });
+            saveCourseMetaMap(courseMetaMap);
+          }
           if (incomingDefaultPlayer && !loadDefaultPlayerName()) {
             saveDefaultPlayerName(incomingDefaultPlayer);
           }
@@ -6350,6 +7849,15 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
           if (incomingPrefMap) {
             coursePrefMap = { ...incomingPrefMap };
             saveCoursePrefMap(coursePrefMap);
+          }
+          if (incomingCourseMeta) {
+            const safeMeta = {};
+            Object.entries(incomingCourseMeta).forEach(([k, v]) => {
+              const cleaned = sanitizeCourseMeta(v);
+              if (cleaned) safeMeta[k] = cleaned;
+            });
+            courseMetaMap = safeMeta;
+            saveCourseMetaMap(courseMetaMap);
           }
           if (incomingDefaultPlayer) {
             saveDefaultPlayerName(incomingDefaultPlayer);
@@ -6394,10 +7902,11 @@ HOLE PAR HDCP 山田 太郎 佐藤 花子 鈴木 一郎 高橋 健
             const incomingPhotos = isBackupObj && data.companionPhotos && typeof data.companionPhotos === 'object' ? data.companionPhotos : null;
             const incomingClubBag = isBackupObj && Array.isArray(data.clubBag) && data.clubBag.length > 0 ? data.clubBag.filter(c => typeof c === 'string' && c.trim()) : null;
             const incomingPrefMap = isBackupObj && data.coursePrefMap && typeof data.coursePrefMap === 'object' && !Array.isArray(data.coursePrefMap) ? data.coursePrefMap : null;
+            const incomingCourseMeta = isBackupObj && data.courseMetaMap && typeof data.courseMetaMap === 'object' && !Array.isArray(data.courseMetaMap) ? data.courseMetaMap : null;
             const incomingDefaultPlayer = isBackupObj && typeof data.defaultPlayer === 'string' && data.defaultPlayer.trim() ? data.defaultPlayer.trim() : '';
             if (!Array.isArray(incomingRounds)) throw new Error();
 
-            const payload = { incomingRounds, incomingPhotos, incomingClubBag, incomingPrefMap, incomingDefaultPlayer };
+            const payload = { incomingRounds, incomingPhotos, incomingClubBag, incomingPrefMap, incomingCourseMeta, incomingDefaultPlayer };
             if (rounds.length > 0) {
               pendingRestorePayload = payload;
               const extras = [];
