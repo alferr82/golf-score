@@ -155,7 +155,7 @@
           </button>
           <span id="brand-icon" class="w-1.5 h-5 bg-emerald-400 shrink-0 inline-block"></span>
           <h1 id="header-title" class="font-extrabold text-sm tracking-wide text-slate-100 truncate">ゴルフスコア管理</h1>
-          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v48</span>
+          <span class="text-[10px] font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 shrink-0">v49</span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="fab-import" type="button" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-[#04110b] border border-emerald-400 text-[11px] font-extrabold flex items-center gap-1 transition shrink-0" title="スコア取込" aria-label="スコア取込">
@@ -2013,7 +2013,7 @@
 
       const shotMissPickerState = {
         putt: { open: false, club: '' },
-        draft: { open: false, club: '' }
+        draft: { open: true, club: '' }
       };
 
       function renderShotMissEditor(containerEl, stateKey, targetObj, onChange) {
